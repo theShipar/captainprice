@@ -160,6 +160,7 @@ async function loadModels(){
    m.onBeforeCompile=s=>{setup(s);if(flex)clothMotion(s,flex)}
    m.customProgramCacheKey=()=>'cloth'+flex
   })
+  if(name.startsWith('Drifter')||types.some(([type])=>type===name))enableAsh(root)
   assets[name]=root
  }))
  hands.add(assets.Gloves);gloveBones=joints(assets.Gloves)
@@ -300,8 +301,13 @@ function walkWorker(e,dt){
 }
 function collapse(f,dt){
  const {r,impact,sign}=f,b=r.bones
- const t=1.75-f.life,fall=smooth01(t/.65),fold=smooth01(t/.31),settle=smooth01((t-.31)/.51)
+ if(!f.startPose&&f.age<.18){
+  f.startPose=['Pelvis','Spine','Neck','Head','HipL','HipR','KneeL','KneeR','ArmL','ArmR','ElbowL','ElbowR'].map(name=>[b[name],b[name].quaternion.clone()])
+  f.startHeight=b.Pelvis.position.y
+ }
+ const t=f.age,fall=smooth01(t/.65),fold=smooth01(t/.31),settle=smooth01((t-.31)/.51)
  const bounce=Math.sin(17*Math.max(t-.54,0))*Math.exp(-9*Math.max(t-.54,0))
+ if(t>1.25&&r.p.position.y<=floorAt(r.p.position,.28,.24)+.001){f.settled=true;return}
  const v=r.p.position
  move(v,impact.clone().multiplyScalar(dt*Math.exp(-4*t)),.32,.8)
  const base=floorAt(v,.28,.24)
@@ -317,6 +323,12 @@ function collapse(f,dt){
   b['Knee'+s].rotation.x=-1.3*fold+.86*settle
   b['Arm'+s].rotation.set(.44-.55*settle,.16*j,j*(.35+.53*fall))
   b['Elbow'+s].rotation.x=.73*fold-.23*settle
+ }
+ if(f.startPose){
+  const weight=1-smooth01(t/.18)
+  for(const [bone,from] of f.startPose)bone.quaternion.slerp(from,weight)
+  b.Pelvis.position.y+=(f.startHeight-b.Pelvis.position.y)*weight
+  if(!weight)f.startPose=null
  }
  if(!f.land&&t>.51){f.land=true;playLayer('hit',.42,.68,0,v);puff(up(v,.08),V(0,.48,0),.61,.89,0,.27)}
 }

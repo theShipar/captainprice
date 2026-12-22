@@ -28,7 +28,7 @@ console.log(await p.evaluate(()=>{
  deploy();tick(680);check(foes.length==5,'five spawned')
  for(let e of [...foes]){
  let pos=e.pos.clone();let was=P.cash;kill(e);kill(e);if(P.cash!=was+90)throw Error('double cash')}
- tick(1);check(mode=='break'&&P.cash==450,'break and $450')
+ tick(490);check(mode=='break'&&P.cash==450,'break and $450')
  P.pos.x=1.6;mode='shop';inspect(2);buy('gun');buy('gun');check(P.slot==2&&P.cash==0,'buy Breach once')
  mode='break';held.Enter=true;tick(110);check(P.w==2,'skip to W2')
  held={};for(let i=0;i<9000&&live();i++)tick(1);check(mode=='defeat','death')

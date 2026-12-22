@@ -69,3 +69,37 @@ function operatorHUD(c,w,h,u,g){
  }
  c.restore()
 }
+
+// Shotguns show a pattern ring. Rifle and SMG gaps respond to motion and recoil.
+function weaponReticle(c,x,y,u,g){
+ const shotgun=guns[g.i][9]>1,smg=g.i===1
+ const open=Math.min(1.5,P.vel.length()/7+P.kick*1.4)*(1-.66*P.ads)
+ const scale=Math.max(.76,u)
+ c.save();c.translate(x,y);c.scale(scale,scale)
+ c.lineCap='round'
+ c.beginPath()
+ if(P.action?.type==="Reload"){
+  // Keep the progress ring clear. Only the center pip remains.
+ }else if(shotgun){
+  const radius=(g.i===2?29:25)*(1-.55*P.ads)+open*8
+  for(let j=0;j<4;j++){
+   c.moveTo(radius*Math.cos(.13),radius*Math.sin(.13))
+   c.arc(0,0,radius,.13,pi/2-.13)
+   c.moveTo(radius+2,0);c.lineTo(radius+6,0)
+   c.rotate(pi/2)
+  }
+ }else{
+  const gap=(smg?7:5)+open*(smg?9:6)-2*P.ads
+  for(let j=0;j<4;j++){
+   if(!smg||j!==3){
+    c.moveTo(gap,0);c.lineTo(gap+(smg?6:8),0)
+    if(smg&&j!==1){c.moveTo(gap+6,-2.6);c.lineTo(gap+6,2.6)}
+   }
+   c.rotate(pi/2)
+  }
+ }
+ c.moveTo(1.15,0);c.arc(0,0,1.15,0,pi*2)
+ c.strokeStyle='#071014ab';c.lineWidth=3.5;c.stroke()
+ c.strokeStyle='#fffbee';c.lineWidth=1.65;c.stroke()
+ c.restore()
+}

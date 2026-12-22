@@ -10,6 +10,10 @@ Survive the night shift at **Breakwater 09**. Fight through the cargo lanes, tak
 
 Use a current browser with WebGL and gzip decompression support. Play with a mouse and keyboard or use the landscape touch layout on a phone. The opening tribute appears before the main download (about 45 MiB before HTTP compression). Five field tips rotate while the game loads. Progress tracks downloaded bytes, then model preparation. A fast connection can skip later tips. Select **Deploy** and click the game to capture your mouse. Progress records and preferences stay in the current browser profile.
 
+The Vektor uses a four-line crosshair, the Mako uses an open-top sight and both shotguns use a segmented spread ring. Movement and recoil open the reticle. Aiming tightens it.
+
+Fallen infected stay in the yard through the wave. The last takedown briefly slows the action, then the bodies break into ash. The 25-second supply break begins after the ash clears. Listen for five ticks before the next wave, including while shopping.
+
 Watch the ammunition panel. The warning appears at a quarter magazine. Buy supplies during combat with **B** and **N**, then use **G** and **H** when you need them. When the wave clears, follow the supply marker to spend your earnings or hold Enter to start the next wave.
 
 | Combat | Loadout |
@@ -92,6 +96,7 @@ node briefing-test.cjs
 node routes.cjs
 node yard-test.cjs
 node alert-test.cjs
+node wave-test.cjs
 node field-regression.cjs
 ```
 

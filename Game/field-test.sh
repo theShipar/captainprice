@@ -3,6 +3,7 @@ set -eu
 mkdir -p Evidence/Field
 node pack.cjs
 node alert-test.cjs
+node wave-test.cjs
 node field-regression.cjs
 node yard-test.cjs
 node field-orbit.cjs

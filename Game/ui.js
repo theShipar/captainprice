@@ -203,11 +203,10 @@ function hud(){
  panel(x-22*u,h*.011,44*u,26*u);text(String(Math.round(heading)%360).padStart(3,'0'),x,h*.038,16);text('⌄',x,h*.06,19,hot)
  text('WAVE',w*.975-60*u,h*.074,26,white,'right');text(String(P.w).padStart(2,'0'),w*.975,h*.084,51,hot,'right')
  line(w*.975-100*u,h*.094,w*.975,h*.094,hot,2)
- text(P.end?'SUPPLY   '+Math.ceil(P.end-time)+' S':foes.length+P.queue+'  LEFT',w*.972,h*.127,19,P.end?green:white,'right')
+ text(P.end?'SUPPLY   '+Math.ceil(P.end-time)+' S':P.outro!=null?'SECTOR CLEAR':foes.length+P.queue+'  LEFT',w*.972,h*.127,19,P.end?green:white,'right')
  let closest=foes.filter(e=>!e.dead&&clear(cam.position,up(e.pos,1.5))).sort((a,b)=>a.pos.distanceTo(P.pos)-b.pos.distanceTo(P.pos))[0]
  if(closest){let marker=up(closest.pos,2.03*closest.r.scale).project(cam);if(marker.z<1&&marker.y<.48&&marker.y>-.23&&Math.abs(marker.x)<.89&&(Math.abs(marker.x)>.29||marker.y>.14))text('▼  '+Math.ceil(closest.pos.distanceTo(P.pos))+' m',x+marker.x*x,y-marker.y*y,14,'#ff6253')}
- for(let i of [-1,1]){rect(x-1,y+i*11*u-3*u,2,6*u,white);rect(x+i*11*u-3*u,y-1,6*u,2,white)}
- rect(x-1,y-1,3,3,white)
+ weaponReticle(C,x,y,u,g)
  if(P.hit>0){C.save();C.translate(x,y);C.rotate(pi/4);for(let i=0;i<4;i++){rect(9*u,-1,9*u,2,P.reward?hot:white);C.rotate(pi/2)}C.restore();if(P.reward)text('+$'+P.reward,x+63*u,y-23*u,21,hot)}
  if(P.end){let v=up(station,4.1).project(cam);if(v.z<1&&Math.abs(v.x)<.74&&v.y>-.21&&v.y<.45&&time-P.cleared>=3.5&&Math.abs(v.x)>.12)text('✚  SUPPLY',x+v.x*x,y-v.y*y,20,green)}
  
@@ -226,7 +225,12 @@ function hud(){
   const busy=g.mag<=Math.ceil(stats(g).mag*.25)&&!P.action
   if(!busy||P.end)text(hint,x,h*(busy?.785:.697),19)
  }
- if(time<until&&!(P.end&&time-P.cleared<3.5))text(notice,x,h*.192,23)
+ if(P.end&&P.end-time<=5){
+  const remaining=P.end-time,beat=Math.ceil(remaining)
+  const pulse=Math.max(0,1-(beat-remaining)*4)
+  panel(x-90*u,h*.148,180*u,35*u)
+  text('Wave '+(P.w+1)+' in '+beat+' s',x,h*.148+24*u,19+3*pulse,hot)
+ }else if(time<until&&!(P.end&&time-P.cleared<3.5))text(notice,x,h*.192,23)
  tactical(C,w,h,u,text,rect,line,hot,white)
 
 }
@@ -256,7 +260,7 @@ function cachePortrait(){
 function frame(now){
  let dt=clamp((now-lastFrame)/1000,0,.12);lastFrame=now;clock+=dt
  if(live()||mode=='shop'){
- if(wheeling())dt*=.2
+ if(wheeling()&&!P.end&&P.outro==null)dt*=.2
  P.view=clamp(P.view+(third?1:-1)*dt/.22,0,1)
  while(dt>0&&(live()||mode=='shop')){let t=Math.min(dt,1/100);step(t);dt-=t}}
  pose();renderer.render(scene,cam)

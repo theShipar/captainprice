@@ -12,8 +12,16 @@ function state(m){
  if(live())lock();else if(m!=='shop'&&document.pointerLockElement)document.exitPointerLock()
  shopPointer(m==='shop'&&document.pointerLockElement===world)
  drawUI()}
-function disposeEnemy(e){e.r.p.visible=e.r.shadow.visible=false;pool.push(e.r)}
+function disposeEnemy(e){const r=e.r
+ r.p.visible=r.shadow.visible=false
+ if(pool.filter(x=>x.id===r.id&&(r.id||x.variant===r.variant)).length<12){pool.push(r);return}
+ // Extra rigs from long waves share geometry and materials, but own their bones.
+ r.p.removeFromParent();r.shadow.removeFromParent()
+ const skins=new Set()
+ r.p.traverse(o=>{if(o.isSkinnedMesh)skins.add(o.skeleton)})
+ skins.forEach(s=>s.dispose())}
 function clean(){
+ resetAsh()
  spray=[];drops.count=0;clearDebris()
  for(let s of shells)s.o.visible=false; shells.length=0
  foes.forEach(disposeEnemy);foes=[];for(let s of shots)scene.remove(s.o);shots=[]
@@ -132,7 +140,8 @@ function hurt(n,cause,v){
 function kill(e){
  if(e.dead)return;e.dead=true;let reward=types[e.id][4];P.chain=time-P.lastKill<.27?P.chain+1:1;P.lastKill=time;P.income+=reward;P.cash+=reward;P.kills++;P.hit=.28;P.reward=reward;P.damage=0
  const push=e.force||e.pos.clone().sub(P.pos).setY(0).normalize().multiplyScalar(1.6)
- fx.push({r:e.r,life:1.75,sign:rand()<.5?-1:1,impact:push})
+ e.r.p.position.copy(e.pos)
+ fx.push({r:e.r,age:0,life:Infinity,sign:rand()<.5?-1:1,impact:push})
  if(e.id==3)blast(e.pos.clone(),true)}
 function blast(v,bloat=false){
  boomSound(v)
@@ -265,22 +274,22 @@ function shoot(g,s){
  }}
  for(let [e,d] of totals){playLayer('hit',.45,1.2,0,e.pos);e.hp-=d;e.flinch=.13;P.hit=.14;P.reward=0;if(e.hp<=0)kill(e);P.damage=Math.round(d)}}
 function step(dt){
+ // Ease down into the last impact, then bring simulation back to normal.
+ if(P.outro!=null)dt*=1-.64*smooth01(P.outro/.09)*(1-smooth01((P.outro-.36)/.52))
  time+=dt
+ if(P.end)countdown()
  if(mode=='shop'){if(time>=P.end){begin();state('combat')}return}
  movement(dt);followMotion(dt);shellStep(dt);simulateDebris(dt);stains(dt);spawn();actions(dt);projectiles(dt)
  for(let e of foes)ai(e,dt)
  foes=foes.filter(e=>!e.dead)
  for(let f of fx){
- f.life-=dt
- if(f.r){collapse(f,dt);if(f.life<=0)disposeEnemy(f)}
- else{f.vel.y-=10*dt;f.o.position.addScaledVector(f.vel,dt);if(f.life<=0)scene.remove(f.o)}}
+ if(f.r){if(!f.settled){f.age+=dt;collapse(f,dt)}}
+ else{f.life-=dt;f.vel.y-=10*dt;f.o.position.addScaledVector(f.vel,dt);if(f.life<=0)scene.remove(f.o)}}
  fx=fx.filter(f=>f.life>0)
  if(P.hp<=0){finish();return}
  P.heal=time-P.last>=4&&P.hp<100&&!foes.some(e=>e.pos.distanceTo(P.pos)<15&&[.75,1.27].some(y=>clear(up(e.pos,1.25),up(P.pos,y))))
  if(P.heal)P.hp=Math.min(100,P.hp+dt*12)
- if(mode=='combat'&&!P.queue&&!foes.length){
- for(const f of fx)if(f.r)disposeEnemy(f);fx=fx.filter(f=>!f.r);spray=[];drops.count=0
- P.maxStam=Math.min(150,P.maxStam+5);P.stam=P.maxStam;P.cleared=time;victoryTone();mode='break';P.end=time+25;message('Supply station open',0);playLayer('clack',.24,1,.18)}
+ if(mode=='combat'&&!P.queue&&!foes.length)waveFinish(dt)
  if(mode=='break'){P.skip=held.Enter?P.skip+dt:0;if(time>=P.end||P.skip>=1)begin()}}
 const flash=add(scene,new T.PointLight(0xff8b32,0,3))
 function pose(){
@@ -293,6 +302,7 @@ function pose(){
  hands.visible=false;flare.visible=false;flash.intensity=0;p.visible=!inspect;player.shadow.visible=!inspect
  if(inspection)inspection.visible=false
  if(gun)gun.visible=false
+
  for(let e of foes)e.r.p.visible=e.r.shadow.visible=!inspect
  cam.rotation.order='YXZ';cam.fov=39
  if(inspect){
@@ -362,5 +372,5 @@ function pose(){
   cam.projectionMatrix.elements[8]=reviewPrice?-.35:-.23
   cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
  }
- cam.updateMatrixWorld();sky.position.copy(cam.position);renderDebris()
+ cam.updateMatrixWorld();showRemains(!home&&!inspect);sky.position.copy(cam.position);renderDebris()
 }
