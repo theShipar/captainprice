@@ -8,7 +8,7 @@ Survive the night shift at **Breakwater 09**. Fight through the cargo lanes, tak
 
 ## First deployment
 
-Use a desktop browser with WebGL, gzip decompression support, a mouse and a keyboard. The opening tribute appears before the main download (about 45 MiB before HTTP compression). Five field tips rotate while the game loads. Progress tracks downloaded bytes, then model preparation. A fast connection can skip later tips. Select **Deploy** and click the game to capture your mouse. Progress records and preferences stay in the current browser profile.
+Use a current browser with WebGL and gzip decompression support. Play with a mouse and keyboard or use the landscape touch layout on a phone. The opening tribute appears before the main download (about 45 MiB before HTTP compression). Five field tips rotate while the game loads. Progress tracks downloaded bytes, then model preparation. A fast connection can skip later tips. Select **Deploy** and click the game to capture your mouse. Progress records and preferences stay in the current browser profile.
 
 Watch the ammunition panel. The warning appears at a quarter magazine. Buy supplies during combat with **B** and **N**, then use **G** and **H** when you need them. When the wave clears, follow the supply marker to spend your earnings or hold Enter to start the next wave.
 
@@ -17,6 +17,26 @@ Watch the ammunition panel. The warning appears at a quarter magazine. Buy suppl
 | ![Health and low ammo](docs/warning.jpg) | ![Weapon bench](docs/bench.jpg) |
 
 ## Controls
+
+### Phone and tablet
+
+Turn the phone sideways. When portrait orientation is locked, the game rotates inside the page. On devices with limited graphics memory, close other tabs before playing.
+
+![Touch controls](docs/mobile.jpg)
+
+| Gesture | Action |
+| --- | --- |
+| Drag left stick | Move. Push forward to the edge to sprint |
+| Swipe right side | Look around |
+| Hold large orange reticle and slide | Fire while tracking |
+| Tap small reticle / circular arrow | Toggle aim / reload |
+| Tap up / down arrow | Jump or vault / toggle crouch |
+| Tap weapon / hold and slide | Swap / select from weapon wheel |
+| Tap grenade or kit / hold during a wave | Use item / buy another |
+| Tap radar / eye / pause | Toggle map / camera / pause |
+| Tap Supply near the station / hold Skip | Shop / end the break |
+
+### Desktop
 
 | Default | Action |
 | --- | --- |
@@ -31,6 +51,8 @@ Watch the ammunition panel. The warning appears at a quarter magazine. Buy suppl
 | E · hold Enter | Open supply nearby · skip the break |
 | M · V | Tactical map · change camera |
 | Esc | Pause or return |
+
+While in Supply, press the supply key again or click Back to return with mouse look active.
 
 Open **Controls & Settings** from pause to adjust key bindings, sensitivity, field of view, HUD scale, sound, captions, camera shake and flash.
 
@@ -65,6 +87,7 @@ Install desktop Chrome and Playwright for the browser checks. Run these from the
 npm install --no-save --package-lock=false playwright
 cd Game
 mkdir -p Evidence/Field
+node mobile-test.cjs
 node briefing-test.cjs
 node routes.cjs
 node yard-test.cjs

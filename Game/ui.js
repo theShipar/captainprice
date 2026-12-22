@@ -61,7 +61,7 @@ function drawUI(){
  html=`<div class="shade"></div><header>${logo}<h3>Operator</h3>${btn('Esc &nbsp; Back','operatorView(false)','push')}</header>
  <section class="left"><div class="tag">Active operator</div><h1>Price</h1><p class="sub">Breakwater 09 &nbsp; / &nbsp; Survival</p>
  <div class="modes">${btn('Full body','portraitZoom=false;drawUI()',!portraitZoom?'on':'')}${btn('Face','portraitZoom=true;drawUI()',portraitZoom?'on':'')}</div>
- ${btn('Front','orbit=0')}${btn('Side','orbit=Math.PI/2')}${btn('Back','orbit=Math.PI')}</section>
+ ${btn('Front','orbit=0')}${btn('Side','orbit=Math.PI/2')}${btn('Rear','orbit=Math.PI')}</section>
  <footer>Drag to rotate &nbsp; / &nbsp; Esc to return</footer>`
  }else if(mode=='lobby'){
  let d=opt.diff
@@ -94,6 +94,8 @@ function drawUI(){
  else content='<div class="tag">Breakwater 09 &nbsp; / &nbsp; Survival</div><h2>Paused</h2><p>'+modes[opt.diff]+' &nbsp; / &nbsp; Wave '+P.w+'</p>'+btn('Resume','back()','on')+btn('Controls','settings()')+btn('Leave',"state('confirm')")
  html='<div class="dim"></div><section class="panel center '+mode+'">'+content+'</section>'}
  ui.innerHTML=html
+ decorateNavigation()
+ if(shopActive)moveShop(0,0)
  if(mode==="pause"||mode==="confirm"){portraitArt.alt="";ui.querySelector(".dim").append(portraitArt)}
  for(const el of ui.querySelectorAll('[data-weapon]')){
   const {weapon,kit}=el.dataset
@@ -114,7 +116,8 @@ oncontextmenu=e=>e.preventDefault()
 onkeydown=e=>{
  if(e.repeat)return
  let k=e.code
- if(k=='Escape'){back();return}
+ if(k=='Escape'){if(remap){remap=null;drawUI();return}back();return}
+ if(mode==='shop'&&k===opt.keys.supply){back();return}
  if(remap){e.preventDefault();if(!['Enter','KeyB','KeyN','KeyM'].includes(k)&&!k.startsWith('Digit')){let old=Object.keys(opt.keys).find(x=>opt.keys[x]==k);if(old)opt.keys[old]=opt.keys[remap];opt.keys[remap]=k;save()}remap=null;drawUI();return}
  if(!live()){
   if(mode==='lobby'&&!reviewPrice&&e.target===document.body&&k==='Enter')deploy()
@@ -141,13 +144,16 @@ onkeyup=e=>{
  if(e.code!=opt.keys.sprint||!opt.toggleSprint)held[e.code]=false
  if(live()&&e.code==opt.keys.wheel&&qtime!=null){equip(wheeling()?wheel:P.prev);qtime=null;wheel=-1}}
 world.onmousedown=e=>{
+ if(touchPlay)return
+ if(shopActive&&e.button===0&&shopTarget()?.closest('button'))return
  if(!live()){drag=true;return}
  if(!document.pointerLockElement)lock()
  if(e.button==0)fire=true
  if(e.button==2)aim=opt.toggleAim?!aim:true}
-onmouseup=e=>{drag=false;if(e.button==0)fire=false;if(e.button==2&&!opt.toggleAim)aim=false}
-onmousemove=e=>{
+onmouseup=e=>{if(touchPlay)return;drag=false;if(e.button==0)fire=false;if(e.button==2&&!opt.toggleAim)aim=false}
+onmousemove=e=>{if(touchPlay)return;
  let x=e.movementX,y=e.movementY
+ if(shopActive&&!drag){moveShop(x,y);return}
  if(!live()){if(drag){orbit+=x*.009;tilt=clamp(tilt+y*.008,-1.4,1.4)}return}
  if(wheeling()){
  const oldSlot=wheel;wx+=x;wy+=y;let r=Math.hypot(wx,wy),angle=Math.atan2(wx,-wy)
@@ -158,19 +164,23 @@ onmousemove=e=>{
  return}
  let s=opt.sensitivity*.000021/(1+P.ads*.72)
  P.yaw-=x*s;P.pitch=clamp(P.pitch-y*s*(opt.invert?-1:1),-1.44,1.44)}
-onwheel=e=>{if(live())for(let i=1;i<9;i++){let j=(P.slot+i*Math.sign(e.deltaY)+8)%8;if(P.inv[j].own){equip(j);break}}}
+onwheel=e=>{if(shopActive){shopTarget()?.closest('.armory,.right')?.scrollBy(0,e.deltaY);moveShop(0,0);return}if(live())for(let i=1;i<9;i++){let j=(P.slot+i*Math.sign(e.deltaY)+8)%8;if(P.inv[j].own){equip(j);break}}}
 onblur=()=>{if(live()||mode=='shop')state('pause');clearInput()}
-document.onpointerlockchange=()=>{if(!document.pointerLockElement&&live())state('pause')}
+document.onpointerlockchange=()=>{
+ if(!document.pointerLockElement&&shopActive){shopPointer(false);return}
+ if(!document.pointerLockElement&&live()&&!touchPlay)state('pause')
+}
 function hud(){
- let w=innerWidth,h=innerHeight,x=w/2,y=h/2,u=Math.min(h/760*opt.size/100,w/990,h/660),C=ctx,white='#f8f5eb',hot='#ff681e',green='#9ed4bc',bg='#06131ed9'
+ let w=overlay.width,h=overlay.height,x=w/2,y=h/2,u=Math.min(h/(touchPlay?675:815)*opt.size/100,w/990,h/660),C=ctx,white='#f8f5eb',hot='#ff681e',green='#9ed4bc',bg='#06131ed9'
  C.clearRect(0,0,w,h)
+ if(touchPlay&&!live())touchHUD()
  if(mode=='shop'){document.getElementById('timer').textContent='  /  '+Math.ceil(P.end-time)+' s';return}
  if(!live())return
  function text(str,x,y,size=18,color=white,align='center'){
  C.fillStyle=color;C.textAlign=align;C.font=(size>=26?'italic ':'')+size*u+'px '+(size>=26?'Anton':'Barlow')+', Impact, sans-serif';C.shadowColor='#00111f';C.shadowBlur=5;C.fillText(String(str).toUpperCase(),x,y);C.shadowBlur=0}
  function rect(x,y,w,h,c){C.fillStyle=c;C.fillRect(x,y,w,h)}
  let g=P.inv[P.slot],gun=guns[g.i]
- if(wheeling()){drawWheel(C,x,y,w,h);return}
+ if(touchPlay)touchHUD();if(wheeling()){drawWheel(C,x,y,w,h);return}
  if(P.hp<30||P.red){let v=C.createRadialGradient(x,y,y*.55,x,y,x*1.1);v.addColorStop(0,'transparent');v.addColorStop(1,'rgba(195,18,3,'+(.41+P.red*.46)+')');rect(0,0,w,h,v)}
  if(P.red){let d=P.source.clone().sub(P.pos),a=Math.atan2(d.dot(right()),d.dot(forward()))-pi/2;C.beginPath();C.arc(x,y,98*u,a-.46,a+.46);C.strokeStyle='#ff3933';C.lineWidth=5;C.stroke()}
  
@@ -184,7 +194,7 @@ function hud(){
  for(let e of foes){C.beginPath();C.arc(e.pos.x*2,e.pos.z*2,3.4,0,7);C.fillStyle='#ff4741';C.fill()
  if(Math.abs(e.pos.y-P.pos.y)>1)text(e.pos.y>P.pos.y?'▲':'▼',e.pos.x*2,e.pos.z*2-5,8)}
  C.translate(2*P.pos.x,2*P.pos.z);C.rotate(-P.yaw);C.beginPath();C.moveTo(0,-7);C.lineTo(5,5);C.lineTo(0,3);C.lineTo(-5,5);C.fillStyle='white';C.fill();C.restore()
- text('[M]   '+(P.pos.x<-34?'West freight':P.pos.x>34?'East repair':P.pos.x<-6?'West customs':P.pos.x>14?'Dispatch':'Cargo lane'),w*.026,h*.029+162*u,16,white,'left')
+ text((touchPlay?'':'[M]   ')+(P.pos.x<-34?'West freight':P.pos.x>34?'East repair':P.pos.x<-6?'West customs':P.pos.x>14?'Dispatch':'Cargo lane'),w*.026,h*.029+162*u,16,white,'left')
  let heading=(-P.yaw*180/pi%360+360)%360
  line(x-225*u,h*.034,x+225*u,h*.034,'#ffffff61')
  for(let i=-4;i<=4;i++){let j=(Math.round(heading/15)+i+24)%24,offset=((j*15-heading+540)%360-180)*u*3.25
@@ -203,15 +213,15 @@ function hud(){
  
  let l=w*.025,r=w*.975
  operatorHUD(C,w,h,u,g)
- C.save();C.translate(x,h*.918);C.scale(u,u)
+ if(!touchPlay){C.save();C.translate(x,h*.918);C.scale(u,u)
  for(let j of [-1,1])panel(j*44-37,0,74,40)
  rect(22,12,23,19,white);rect(29,17,10,4,bg);rect(32,14,4,10,bg)
  C.fillStyle=white;C.beginPath();C.ellipse(-59,23,8,11,.3,0,7);C.fill();rect(-62,7,9,5,white)
  for(let i=0;i<3;i++)line(-67,18+i*4,-51,19+i*4,bg)
- C.restore();text(P.frags,x-29*u,h*.957,19);text(P.kits,x+57*u,h*.957,19)
+ C.restore();text(P.frags,x-29*u,h*.957,19);text(P.kits,x+57*u,h*.957,19)}
  line(r-246*u,h*.89,r,h*.89)
  C.drawImage(etch(previewGun(g.i,g.fit),false),r-245*u,h*.899,105*u,44*u);text(g.mag,r-74*u,h*.954,42,g.mag<5?hot:white,'right');text('/ '+g.res,r,h*.952,26,white,'right')
- let hint=P.action?P.action.type+'  '+(P.action.end-time).toFixed(1):P.end?(near()?nameKey('supply')+'   Open supply':'✚   Supply '+Math.ceil(P.pos.distanceTo(station))+' m')+'     /     Hold Enter   '+Math.floor(P.skip*100)+'%':P.heal?'Recovering':P.w==1&&!P.kills&&time<2.2?'LMB   Fire     /     RMB   Aim     /     '+nameKey('view')+'   View':''
+ let hint=P.action?P.action.type+'  '+(P.action.end-time).toFixed(1):P.end&&touchPlay?(near()?'': 'Supply '+Math.ceil(P.pos.distanceTo(station))+' m'):P.end?(near()?nameKey('supply')+'   Open supply':'✚   Supply '+Math.ceil(P.pos.distanceTo(station))+' m')+'     /     Hold Enter   '+Math.floor(P.skip*100)+'%':P.heal?'Recovering':!touchPlay&&P.w==1&&!P.kills&&time<2.2?'LMB   Fire     /     RMB   Aim     /     '+nameKey('view')+'   View':''
  if(hint&&P.action?.type!=='Reload' ){
   const busy=g.mag<=Math.ceil(stats(g).mag*.25)&&!P.action
   if(!busy||P.end)text(hint,x,h*(busy?.785:.697),19)

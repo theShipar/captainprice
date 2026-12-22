@@ -5,11 +5,12 @@ function save(){mixLevel();try{localStorage.price09=JSON.stringify(opt)}catch{}}
 let mode='lobby',P,foes=[],shots=[],fx=[],pool=[],time=0,clock=0,held={},fire=false,aim=false,qtime=null,wheel=-1,wx=0,wy=0,selected=0,orbit=-.47,tilt=0,notice='',until=0,previousMode,remap,drag=false,third=false,gun,inspection,pausedAt
 const live=()=>mode=='combat'||mode=='break',station=V(4,0,21),near=()=>P.pos.distanceTo(station)<3,down=k=>held[opt.keys[k]],forward=()=>V(-Math.sin(P.yaw),0,-Math.cos(P.yaw)),right=()=>V(Math.cos(P.yaw),0,-Math.sin(P.yaw))
 function message(s,d=1.7){notice=s;until=time+d}
-function clearInput(){held={};fire=aim=false;qtime=null;wheel=-1;wx=wy=0;drag=false;remap=null}
-function lock(){try{world.requestPointerLock()?.catch(()=>{})}catch{}}
+function clearInput(){window.resetTouch?.();held={};fire=aim=false;qtime=null;wheel=-1;wx=wy=0;drag=false;remap=null}
+function lock(){if(touchPlay||document.pointerLockElement===world)return;try{world.requestPointerLock()?.catch(()=>{})}catch{}}
 function state(m){
  mode=m;clearInput();roomLevel()
- if(live())lock();else if(document.pointerLockElement)document.exitPointerLock()
+ if(live())lock();else if(m!=='shop'&&document.pointerLockElement)document.exitPointerLock()
+ shopPointer(m==='shop'&&document.pointerLockElement===world)
  drawUI()}
 function disposeEnemy(e){e.r.p.visible=e.r.shadow.visible=false;pool.push(e.r)}
 function clean(){
@@ -59,6 +60,7 @@ function movement(dt){
  v.lerpVectors(start,to,clamp((u-.25)*2,0,1));v.y+=Math.min(1,u*4,(1-u)*4)*1.37;if(u==1)P.vault=null;return}
  P.crouch=down('crouch')||blocked(v,.41,1.81)?1:0
  let dir=forward().multiplyScalar((down('forward')||0)-(down('back')||0)).addScaledVector(right(),(down('right')||0)-(down('left')||0)).normalize()
+ if(touchPlay&&stick.active)dir=forward().multiplyScalar(-stick.y).addScaledVector(right(),stick.x)
  let sprint=down('sprint')&&dir.length()&&!P.crouch&&!aim&&!fire&&!P.tired
  if(sprint){P.rest=time+.8;P.stam=Math.max(0,P.stam-dt*18);if(!P.stam)P.tired=true}
  else if(time>P.rest){P.stam=Math.min(P.maxStam,P.stam+22*dt);if(P.stam>=20)P.tired=false}
@@ -284,7 +286,7 @@ const flash=add(scene,new T.PointLight(0xff8b32,0,3))
 function pose(){
  structures.visible=!(mode=='shop'||mode=='loadout'||mode=='settings'||mode=='lobby');gunLight.visible=live();dust.rotation.y=clock*.03;let home=mode=='lobby'||mode=='loadout'||mode=='settings',inspect=mode=='loadout'||mode=='shop'
  // Preserve subpixel strands on high-density displays, with a budget for the preview.
- const density=home||inspect?Math.max(1,Math.min(devicePixelRatio,2,Math.sqrt(4100000/(innerWidth*innerHeight)))):1
+ const density=touchPlay?Math.min(1.5,devicePixelRatio,Math.sqrt(1050000/(innerWidth*innerHeight))):home||inspect?Math.max(1,Math.min(devicePixelRatio,2,Math.sqrt(4100000/(innerWidth*innerHeight)))):1
  if(renderer.getPixelRatio()!==density)renderer.setPixelRatio(density)
  bench.visible=inspect;hangar.visible=home&&!inspect;yard.visible=!home&&!inspect
  let p=player.p,b=player.body

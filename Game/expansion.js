@@ -75,7 +75,7 @@ function tactical(C,w,h,u,text,rect,line,hot,white){
   text('+$'+P.income+' earned    /    '+(P.w<=10?'+5 stamina':'Stamina restored')+'    /    '+P.maxStam+' max',x,h*.216+82*u,18,hot)
   C.restore()
  }
- if(!P.end)text('B   FRAG  $120     /     N   KIT  $150',x,h*.904,13,'#d2d9d8')
+ if(!touchPlay&&!P.end)text('B   FRAG  $120     /     N   KIT  $150',x,h*.904,13,'#d2d9d8')
  text('0'+(g.i+1)+'    /    '+guns[g.i][0],w*.975,h*.878,15,white,'right')
  for(let i=0;i<24;i++)rect(w*.975-(24-i)*10*u,h*.97,8*u,4*u,i<24*g.mag/stats(g).mag?(g.mag<6?hot:white):'#cedce34d')
  if(P.hit>0&&P.damage)text(P.damage+' DMG',x+79*u,h*.5+8*u,16,P.reward?hot:white)
@@ -90,7 +90,7 @@ function tactical(C,w,h,u,text,rect,line,hot,white){
  rect(3,20.7,2,.6,'#66ffbd');rect(3.7,20,.6,2,'#66ffbd')
  C.fillStyle='#f5f1de';C.font='2.25px Barlow';C.textAlign='center'
  for(const [j,s] of ['WEST FREIGHT','BREAKWATER 09','EAST REPAIR'].entries())C.fillText(s,(j-1)*49,-32)
- C.fillText('M   /   RELEASE TO CLOSE',0,34)
+ C.fillText(touchPlay?'TAP RADAR TO CLOSE':'M   /   RELEASE TO CLOSE',0,34)
  C.translate(P.pos.x,P.pos.z);C.rotate(-P.yaw);C.beginPath();C.moveTo(0,-2);C.lineTo(1.3,1);C.lineTo(0,.5);C.lineTo(-1.3,1);C.fill();C.restore()
 }
 

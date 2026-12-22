@@ -56,7 +56,7 @@ function operatorHUD(c,w,h,u,g){
   shape([[x,13],[x+9,-14],[x+13,-14],[x+4,13]],col)
  }
  const title=reload?'RELOADING':g.mag?'LOW AMMO':g.res?'EMPTY':'NO AMMO'
- const prompt=reload?Math.max(0,P.action.end-time).toFixed(1)+' S':g.res?'['+nameKey('reload')+'] RELOAD':'['+nameKey('wheel')+'] SWAP'
+ const prompt=reload?Math.max(0,P.action.end-time).toFixed(1)+' S':touchPlay?(g.res?'RELOAD':'SWAP'):g.res?'['+nameKey('reload')+'] RELOAD':'['+nameKey('wheel')+'] SWAP'
  label(title,-77,7,16,col,'Anton','left',77)
  box(7,-10,1,20,'#ffffff55')
  label(prompt,98,6,15,ivory,'Barlow','right',83)

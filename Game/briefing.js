@@ -1,3 +1,6 @@
+window.touchPlay=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&matchMedia('(hover:none)').matches
+document.documentElement.classList.toggle('touch',touchPlay)
+window.sideways=()=>touchPlay&&innerHeight>innerWidth
 window.briefing=(()=>{
  const root=document.getElementById('briefing'),get=id=>root.querySelector('#'+id)
  let keys={}
@@ -11,6 +14,12 @@ window.briefing=(()=>{
  ['Between waves','Follow the supply marker and press '+key('supply','E')+' at the station. Hold Enter to start the next wave early.']
  ]
  let i=0,failed=false
+ if(touchPlay)tips.splice(0,5,
+ ['Hold the yard','Drag on the right to look. Hold the large fire button and slide to track a target.'],
+ ['Keep moving','Move with the left stick. Push to the edge to sprint. Tap jump to vault.'],
+ ['Change weapons','Tap the weapon icon to switch. Hold it and slide toward a weapon on the wheel to select.'],
+ ['Field supplies','Tap the grenade or medkit to use it. Hold either button to buy more during combat.'],
+ ['Between waves','Walk to the supply marker and tap Supply. Hold Skip to start the next wave.'])
  function tip(){
   get('tipNum').textContent='0'+(i+1)+' / 05'
   get('tipTitle').textContent=tips[i][0];get('tipBody').textContent=tips[i][1]

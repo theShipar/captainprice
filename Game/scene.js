@@ -1,7 +1,8 @@
 const T=THREE,V=(...a)=>new T.Vector3(...a),pi=Math.PI,rand=Math.random,clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
-const renderer=new T.WebGLRenderer({canvas:world,antialias:true}),scene=new T.Scene(),cam=new T.PerspectiveCamera(65,1,.025,240)
+const renderer=new T.WebGLRenderer({canvas:world,antialias:!touchPlay}),scene=new T.Scene(),cam=new T.PerspectiveCamera(65,1,.025,240)
 scene.add(cam)
-function resize(){renderer.setSize(innerWidth,innerHeight);overlay.width=innerWidth;overlay.height=innerHeight;cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+function resize(){const w=sideways()?innerHeight:innerWidth,h=sideways()?innerWidth:innerHeight
+ renderer.setSize(w,h,false);overlay.width=w;overlay.height=h;cam.aspect=w/h;cam.updateProjectionMatrix()}
 onresize=resize;resize()
 const cube=new T.BoxGeometry(),ball=new T.SphereGeometry(.5,12,9),cyl=new T.CylinderGeometry(.5,.5,1,12),mats={}
 function add(p,o,x=0,y=0,z=0){p.add(o);o.position.set(x,y,z);return o}
@@ -173,7 +174,7 @@ let dustGeo=new T.BufferGeometry()
 dustGeo.setAttribute('position',new T.Float32BufferAttribute(Array.from({length:1400},()=>rand()*9-4.5).slice(0,1398),3))
 let dust=add(hangar,new T.Points(dustGeo,new T.PointsMaterial({size:.008,color:0xffc384,transparent:true,opacity:.59})),0,2,-3)
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
-sun.castShadow=true;sun.shadow.mapSize.set(2048,2048)
+sun.castShadow=true;sun.shadow.mapSize.setScalar(touchPlay?768:2048)
 Object.assign(sun.shadow.camera,{left:-40,right:40,top:40,bottom:-40,near:.2,far:132});sun.shadow.camera.updateProjectionMatrix()
 sun.position.multiplyScalar(3.5);sun.shadow.bias=-.00024;sun.shadow.normalBias=.026
 for(let p of [yard,hangar,player.p])p.traverse(o=>{if(o.isMesh){o.receiveShadow=true;o.castShadow=o.visible&&o.scale.x<60}})

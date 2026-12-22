@@ -33,7 +33,7 @@ function fitPrice(){
  const softbox=add(hangar,new T.DirectionalLight(0xffd6ac,2.36),-1.4,3.1,1.05)
  softbox.target=group(hangar,0,1.07,0)
  softbox.castShadow=true
- softbox.shadow.mapSize.set(1536,1536)
+ softbox.shadow.mapSize.setScalar(touchPlay?768:1536)
  Object.assign(softbox.shadow.camera,{left:-.87,right:.87,top:1.08,bottom:-1.08,near:.2,far:4})
  softbox.shadow.camera.updateProjectionMatrix()
  softbox.shadow.bias=-.00014;softbox.shadow.normalBias=.0014
