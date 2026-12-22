@@ -25,17 +25,58 @@ function back(){
  if(mode=='lobby'&&reviewPrice)operatorView(false)
  else if(mode=='settings')state(previousMode)
  else if(mode=='loadout')lobby()
+ else if(mode==='shop'&&P.frozenSupply)state('pause')
  else if(mode=='pause'||mode=='shop')state(P.end?'break':'combat')
  else if(live()){state('pause')}
  else if(mode=='confirm')state('pause')}
+function openSupply(){
+ const paused=mode==='pause'&&P.w>10&&!P.end
+ if(!paused&&mode!=='break')return
+ P.frozenSupply=paused
+ state('shop');inspect(P.slot)
+}
+function benchFit(){
+ if(mode==='loadout')return planned(selected)
+ const g=P.inv[selected]
+ return preview<0?g.fit:change(g,preview)?.fit||g.fit
+}
+function buildPart(j){
+ if(mode!=='loadout')return
+ const fit=planned(selected)
+ if(j<0)fit.length=0
+ else{
+  if(!parts[j]?.[2].includes(selected))return
+  const old=fit.findIndex(k=>parts[k][3]===parts[j][3])
+  const remove=fit.includes(j)
+  if(old>=0)fit.splice(old,1)
+  if(!remove){
+   if(fit.length>=3){feedback='Remove a part first';drawUI();return}
+   fit.push(j)
+  }
+ }
+ opt.builds={...opt.builds,[selected]:fit};save()
+ feedback=fit.length?'Saved for next run':'Factory build restored'
+ playLayer('latch',.2);drawUI()
+}
+function partList(g,shop){
+ const order=[0,HOLO,1,2,SUPPRESSOR,COMP,LASER,3,4,5,6,7,8]
+ const items=order.filter(j=>parts[j][2].includes(selected)).map(j=>{
+  const [label,price,,slot,description]=parts[j],on=g.fit.includes(j)
+  const status=on?'✓':shop&&!g.paid.includes(j)?'$'+price:'+'
+  const button=btn('<span>'+label+' <em>'+status+'</em></span><small>'+description+'</small>',(shop?'buy':'buildPart')+'('+j+')',on?'on':'')
+  return shop?button.replace('<button ','<button onmouseenter="peek('+j+')" onmouseleave="peek(-1)" '):button
+ })
+ return '<h3>Attachments &nbsp; '+g.fit.length+'/3</h3><div class="list fittings">'+items.join('')+'</div>'
+}
 function buy(k){
- if(mode!='shop'||!near()||time>=P.end||P.action)return
+ if(mode!=='shop'||(P.frozenSupply?P.w<=10:time>=P.end))return
+ if(P.action&&k!=='kit'&&k!=='frag'&&k!=='ammo'&&!P.frozenSupply){feedback='Finish current action first';drawUI();return}
  let g=P.inv[selected],gun=guns[selected],price,commit
  feedback=''
  if(k=='gun'){
- if(g.own){P.prev=P.slot;P.slot=selected;feedback='Equipped'}
+ if(g.own){price=0;commit=()=>{if(P.slot!==selected){P.prev=P.slot;P.slot=selected;P.spin=0}}}
  else if(P.w+1<gun[1])feedback='Unlocks wave '+gun[1]
- else{price=gun[2];commit=()=>{g.own=true;P.prev=P.slot;P.slot=selected}}}
+ else{price=gun[2];commit=()=>{g.own=true;P.prev=P.slot;P.slot=selected;P.spin=0}}}
  else if(k=='variant'){
  if(!g.own||g.variant||P.w<7+selected)return
  price=400;commit=()=>g.variant=true}
@@ -51,9 +92,13 @@ function buy(k){
  if(!patch)feedback='Check slot limit or reserve space'
  else{price=g.paid.includes(k)?0:parts[k][1];commit=()=>{Object.assign(g,patch);if(!g.paid.includes(k))g.paid.push(k)}}}
  if(commit){if(P.cash<price)feedback='Need $'+(price-P.cash)+' more'
- else{P.cash-=price;commit();feedback='Updated   /   $'+P.cash+' left';playLayer('clack',.25,.72)}}
+ else{
+  if(P.action?.type==='Reload'&&(k==='gun'||(typeof k==='number'&&selected===P.slot)))P.action=null
+  P.cash-=price;commit();feedback='Updated   /   $'+P.cash+' left';playLayer('clack',.25,.72)}}
  preview=-1;drawUI()}
 function drawUI(){
+ const scroll=ui.querySelector('.right')?.scrollTop||0
+ const listScroll=ui.querySelector('.armory')?.scrollTop||0
  document.body.style.setProperty('--size',opt.size/100)
  let html='',shop=mode=='shop'
  ui.className=reviewPrice&&mode==='lobby'?'operator':mode
@@ -72,16 +117,16 @@ function drawUI(){
  <div class="level">Difficulty</div><div class="modes">${modes.map((s,i)=>btn(s,'opt.diff='+i+';save();drawUI()',i==d?'on':'')).join('')}</div>
  <div class="population">5 starting infected <em>◆</em> +${2+d*3} per wave</div>
  ${btn('Deploy <span></span>','deploy()','cta')}</section>
- <aside class="kit"><h4>Loadout</h4>${[0,5].map(i=>btn(armImage(i)+'<b>'+guns[i][0]+'</b>',"state('loadout');inspect("+i+")")).join('')}<div>${fragIcon}<b>Frag <em>×2</em></b></div><div>${kitIcon}<b>Medkit <em>×1</em></b></div></aside>
+ <aside class="kit"><h4>Loadout</h4>${[0,5].map(i=>btn(armImage(i,planned(i))+'<b>'+guns[i][0]+'</b>',"state('loadout');inspect("+i+")")).join('')}<div>${fragIcon}<b>Frag <em>×2</em></b></div><div>${kitIcon}<b>Medkit <em>×1</em></b></div></aside>
  <footer>Best wave <strong>${opt.best[d]||'—'}</strong> <i></i> Best kills <strong>${opt.kills[d]||'—'}</strong><span class="push"><kbd>↔</kbd> Drag to rotate</span></footer>`
  }else if(shop||mode=='loadout'){
- let [name,w,c,mag,res,dmg,ms,reload,ads,n]=guns[selected],g=shop?P.inv[selected]:stock()[selected],s=stats(g)
- html=`<div class="shade"></div><header>${logo}<h3>${shop?'Supply station':'Loadout'}</h3><span class="push mint">${shop?'$'+P.cash+' &nbsp; <b id="timer"></b>':'Preview only'}</span>${btn('Esc &nbsp; Back','back()')}</header>
- <section class="armory list">${guns.map(([nm,w,c],i)=>btn(armImage(i,shop?P.inv[i].fit:[])+nm+'<small>'+((shop?P.inv[i].own:!c)?shop&&P.slot==i?'Equipped':'Owned':'W'+w+' · $'+c)+'</small>','inspect('+i+')',selected==i?'on':'')).join('')}</section>
- <section class="detail"><div class="caliber">${classes[selected]}</div><h2>${name}</h2><p>${n>1?n+' × ':''}${dmg} DMG &nbsp; / &nbsp; ${Math.round(60000/ms)} RPM &nbsp; / &nbsp; ${g.mag} + ${g.res}</p><div id="compare">${s.mag} rounds · ${s.reload.toFixed(2)} s reload · ${s.aim} ms aim</div><div class="hint">${feedback}</div>
+ let [name,w,c,mag,res,dmg,ms,reload,ads,n]=guns[selected],g=shop?P.inv[selected]:configuredStock()[selected],s=stats(g)
+ html=`<div class="shade"></div><header>${logo}<h3>${shop?'Supply station':'Loadout'}</h3><span class="push mint">${shop?'$'+P.cash+' &nbsp; <b id="timer"></b>':'Auto-saved'}</span>${btn('Esc &nbsp; Back','back()')}</header>
+ <section class="armory list">${guns.map(([nm,w,c],i)=>btn(armImage(i,shop?P.inv[i].fit:planned(i))+nm+'<small>'+((shop?P.inv[i].own:!c)?shop&&P.slot==i?'Equipped':'Owned':'W'+w+' · $'+c)+'</small>','inspect('+i+')',selected==i?'on':'')).join('')}</section>
+ <section class="detail"><div class="caliber">${classes[selected]} &nbsp; / &nbsp; ${sightFor(selected,g.fit)}</div><h2>${name}</h2><p>${n>1?n+' × ':''}${dmg} DMG &nbsp; / &nbsp; ${Math.round(60000/ms)} RPM &nbsp; / &nbsp; ${g.mag} + ${g.res}</p><div id="compare">${s.mag} rounds · ${s.reload.toFixed(2)} s reload · ${s.aim} ms aim</div><div class="hint">${feedback}</div>
  ${shop?btn(g.own?'Equip':w>P.w+1?'Wave '+w:'Buy & equip &nbsp; $'+c,"buy('gun')",'on'):''}</section>
- <section class="right">${!shop?perf(selected,g.fit):""}${shop?`<h3>Supplies</h3><div class="list">${btn('Reserve <small>$90</small>',"buy('ammo')")}${btn('Frag '+P.frags+'/4 <small>$120</small>',"buy('frag')")}${btn('Kit '+P.kits+'/3 <small>$150</small>',"buy('kit')")}</div>`:''}
- ${g.own&&shop?`<h3>Parts &nbsp; ${g.fit.length}/3</h3><div class="list">${parts.map(([nm,c,ids,slot,desc],j)=>ids.includes(selected)?`<button onmouseenter="peek(${j})" onmouseleave="peek(-1)" onclick="buy(${j})" class="${g.fit.includes(j)?'on':''}">${nm} ${g.fit.includes(j)?'−':g.paid.includes(j)?'+':'$'+c}<small>${desc}</small></button>`:'').join('')}</div>${P.w>=7+selected?btn((selected%2?'Fleet · +10% speed / +20% spread':'Focus · −25% spread / −8% speed')+(g.variant?' ✓':' $400'),"buy('variant')"):''}`:''}</section><footer>↔ Drag to inspect <span class="push">Breakwater &nbsp; / &nbsp; 09</span></footer>`
+ <section class="right">${!shop?btn("Reset to factory","buildPart(-1)","factory"):""}${shop?`<h3>Supplies</h3><div class="list">${btn('Reserve <small>$90</small>',"buy('ammo')")}${btn('Frag '+P.frags+'/4 <small>$120</small>',"buy('frag')")}${btn('Kit '+P.kits+'/3 <small>$150</small>',"buy('kit')")}</div>`:''}
+ ${!shop||g.own?partList(g,shop):""}${g.own&&shop?`${P.w>=7+selected?btn((selected%2?'Fleet · +10% speed / +20% spread':'Focus · −25% spread / −8% speed')+(g.variant?' ✓':' $400'),"buy('variant')"):''}`:''}</section><footer>↔ Drag to inspect <span class="push">Breakwater &nbsp; / &nbsp; 09</span></footer>`
  }else if(!live()){
  let content=''
  if(mode=='settings')content=`<h3>Controls & settings</h3><div class="configGrid"><div><h4>01 &nbsp; / &nbsp; Key bindings</h4><p>Mouse look · Left fire · Right aim · Scroll cycle<br>1–8 slots · M map · B buy frag · N buy kit<br>Hold Enter to skip break · Esc back</p><div class="binds">${Object.keys(opt.keys).map(k=>btn(k+' &nbsp; <em>'+(remap==k?'Press key':nameKey(k))+'</em>',"remap='"+k+"';drawUI()")).join('')}
@@ -91,9 +136,13 @@ function drawUI(){
  ${['flash','shake','invert','toggleAim','toggleSprint','captions'].map(k=>btn(k.replace(/([A-Z])/g,' $1')+' '+(opt[k]?'On':'Off'),'opt.'+k+'=!opt.'+k+';save();drawUI()',opt[k]?'on':'')).join('')}</div></div><br>${btn('Back','back()','on')}`
  else if(mode=='defeat')content=`<div class="tag">Killed by ${P.cause}</div><h2>Overrun</h2><p>Wave ${P.w} &nbsp; / &nbsp; ${P.kills} kills &nbsp; / &nbsp; Best wave ${opt.best[opt.diff]}</p>${btn('Retry','deploy()','on')}${btn('Lobby','lobby()')}`
  else if(mode=='confirm')content='<h3>Abandon this run?</h3>'+btn('Cancel','back()')+btn('Abandon','lobby()')
- else content='<div class="tag">Breakwater 09 &nbsp; / &nbsp; Survival</div><h2>Paused</h2><p>'+modes[opt.diff]+' &nbsp; / &nbsp; Wave '+P.w+'</p>'+btn('Resume','back()','on')+btn('Controls','settings()')+btn('Leave',"state('confirm')")
+ else content='<div class="tag">Breakwater 09 &nbsp; / &nbsp; Survival</div><h2>Paused</h2><p>'+modes[opt.diff]+' &nbsp; / &nbsp; Wave '+P.w+'</p>'+btn('Resume','back()','on')+(P.w>10&&!P.end?btn('Supply','openSupply()'):'')+btn('Controls','settings()')+btn('Leave',"state('confirm')")
  html='<div class="dim"></div><section class="panel center '+mode+'">'+content+'</section>'}
  ui.innerHTML=html
+ if(ui.querySelector('.right')){
+  ui.querySelector('.right').scrollTop=scroll
+  ui.querySelector('.armory').scrollTop=listScroll
+ }
  decorateNavigation()
  if(shopActive)moveShop(0,0)
  if(mode==="pause"||mode==="confirm"){portraitArt.alt="";ui.querySelector(".dim").append(portraitArt)}
@@ -109,7 +158,8 @@ function drawUI(){
 }
 function peek(j){
  preview=j
- let g=P.inv[selected],a=stats(g),b=stats({...g,...change(g,j)})
+ if(mode!=='shop')return
+ let g=P.inv[selected],a=stats(g),b=stats({...g,...(j<0?{}:change(g,j))})
  document.getElementById('compare').textContent=a.mag+(j<0?'':' → '+b.mag)+' rounds · '+a.reload.toFixed(2)+(j<0?'':' → '+b.reload.toFixed(2))+' s · '+a.aim+(j<0?'':' → '+b.aim)+' ms'}
 const wheeling=()=>qtime!=null&&performance.now()-qtime>=150
 oncontextmenu=e=>e.preventDefault()
@@ -134,7 +184,7 @@ onkeydown=e=>{
  if(is('reload'))reload()
  if(is('kit')&&P.hp<100&&P.kits&&!P.action&&!P.vault)action('Kit',1.5)
  if(is('frag')&&P.frags&&!P.action&&!P.vault){P.frags--;action('Throw',.42);projectile(up(P.pos,P.crouch?1:1.55),cam.getWorldDirection(V()).multiplyScalar(13).add(V(0,3,0)),false)}
- if(is('supply')&&mode=='break'&&near()&&!P.action){state('shop');inspect(guns.findIndex(g=>g[1]==P.w+1)<0?P.slot:guns.findIndex(g=>g[1]==P.w+1))}
+ if(is('supply')&&mode==='break')openSupply()
  if(/^(Digit|Numpad)[1-8]$/.test(k)){
  const i=+k.slice(-1)-1
  if(P.inv[i].own)equip(i)
@@ -142,7 +192,7 @@ onkeydown=e=>{
  }}
 onkeyup=e=>{
  if(e.code!=opt.keys.sprint||!opt.toggleSprint)held[e.code]=false
- if(live()&&e.code==opt.keys.wheel&&qtime!=null){equip(wheeling()?wheel:P.prev);qtime=null;wheel=-1}}
+ if(live()&&e.code==opt.keys.wheel&&qtime!=null){equip(wheeling()||Math.hypot(wx,wy)>15?wheel:P.prev);qtime=null;wheel=-1}}
 world.onmousedown=e=>{
  if(touchPlay)return
  if(shopActive&&e.button===0&&shopTarget()?.closest('button'))return
@@ -156,10 +206,9 @@ onmousemove=e=>{if(touchPlay)return;
  if(shopActive&&!drag){moveShop(x,y);return}
  if(!live()){if(drag){orbit+=x*.009;tilt=clamp(tilt+y*.008,-1.4,1.4)}return}
  if(wheeling()){
- const oldSlot=wheel;wx+=x;wy+=y;let r=Math.hypot(wx,wy),angle=Math.atan2(wx,-wy)
+ const oldSlot=wheel;wx+=x;wy+=y;let r=Math.hypot(wx,wy)
  if(r>160){wx*=160/r;wy*=160/r}
- if(r<32)wheel=-1
- else if(wheel<0||Math.cos(angle-wheel*pi/4)<Math.cos(27.5*pi/180))wheel=(Math.round(angle*4/pi)+8)%8
+ wheel=wheelChoice(wx,wy,32)
  if(wheel!==oldSlot)playLayer('latch',.12,1.2)
  return}
  let s=opt.sensitivity*.000021/(1+P.ads*.72)
@@ -174,7 +223,7 @@ function hud(){
  let w=overlay.width,h=overlay.height,x=w/2,y=h/2,u=Math.min(h/(touchPlay?675:815)*opt.size/100,w/990,h/660),C=ctx,white='#f8f5eb',hot='#ff681e',green='#9ed4bc',bg='#06131ed9'
  C.clearRect(0,0,w,h)
  if(touchPlay&&!live())touchHUD()
- if(mode=='shop'){document.getElementById('timer').textContent='  /  '+Math.ceil(P.end-time)+' s';return}
+ if(mode=='shop'){document.getElementById('timer').textContent=P.frozenSupply?' / PAUSED':'  /  '+Math.ceil(P.end-time)+' s';return}
  if(!live())return
  function text(str,x,y,size=18,color=white,align='center'){
  C.fillStyle=color;C.textAlign=align;C.font=(size>=26?'italic ':'')+size*u+'px '+(size>=26?'Anton':'Barlow')+', Impact, sans-serif';C.shadowColor='#00111f';C.shadowBlur=5;C.fillText(String(str).toUpperCase(),x,y);C.shadowBlur=0}
@@ -208,8 +257,6 @@ function hud(){
  if(closest){let marker=up(closest.pos,2.03*closest.r.scale).project(cam);if(marker.z<1&&marker.y<.48&&marker.y>-.23&&Math.abs(marker.x)<.89&&(Math.abs(marker.x)>.29||marker.y>.14))text('▼  '+Math.ceil(closest.pos.distanceTo(P.pos))+' m',x+marker.x*x,y-marker.y*y,14,'#ff6253')}
  weaponReticle(C,x,y,u,g)
  if(P.hit>0){C.save();C.translate(x,y);C.rotate(pi/4);for(let i=0;i<4;i++){rect(9*u,-1,9*u,2,P.reward?hot:white);C.rotate(pi/2)}C.restore();if(P.reward)text('+$'+P.reward,x+63*u,y-23*u,21,hot)}
- if(P.end){let v=up(station,4.1).project(cam);if(v.z<1&&Math.abs(v.x)<.74&&v.y>-.21&&v.y<.45&&time-P.cleared>=3.5&&Math.abs(v.x)>.12)text('✚  SUPPLY',x+v.x*x,y-v.y*y,20,green)}
- 
  let l=w*.025,r=w*.975
  operatorHUD(C,w,h,u,g)
  if(!touchPlay){C.save();C.translate(x,h*.918);C.scale(u,u)
@@ -220,7 +267,7 @@ function hud(){
  C.restore();text(P.frags,x-29*u,h*.957,19);text(P.kits,x+57*u,h*.957,19)}
  line(r-246*u,h*.89,r,h*.89)
  C.drawImage(etch(previewGun(g.i,g.fit),false),r-245*u,h*.899,105*u,44*u);text(g.mag,r-74*u,h*.954,42,g.mag<5?hot:white,'right');text('/ '+g.res,r,h*.952,26,white,'right')
- let hint=P.action?P.action.type+'  '+(P.action.end-time).toFixed(1):P.end&&touchPlay?(near()?'': 'Supply '+Math.ceil(P.pos.distanceTo(station))+' m'):P.end?(near()?nameKey('supply')+'   Open supply':'✚   Supply '+Math.ceil(P.pos.distanceTo(station))+' m')+'     /     Hold Enter   '+Math.floor(P.skip*100)+'%':P.heal?'Recovering':!touchPlay&&P.w==1&&!P.kills&&time<2.2?'LMB   Fire     /     RMB   Aim     /     '+nameKey('view')+'   View':''
+ let hint=P.action?P.action.type+'  '+(P.action.end-time).toFixed(1):P.end?(touchPlay?'':nameKey('supply')+'   Open supply     /     Hold Enter   '+Math.floor(P.skip*100)+'%'):P.heal?'Recovering':!touchPlay&&P.w==1&&!P.kills&&time<2.2?'LMB   Fire     /     RMB   Aim     /     '+nameKey('view')+'   View':''
  if(hint&&P.action?.type!=='Reload' ){
   const busy=g.mag<=Math.ceil(stats(g).mag*.25)&&!P.action
   if(!busy||P.end)text(hint,x,h*(busy?.785:.697),19)

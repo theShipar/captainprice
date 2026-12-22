@@ -11,7 +11,7 @@ function chamfer(p,c,x,y,z,w,h,d,r=Math.min(.008,w*.23,h*.23,d*.23)){
  let k=[w,h,d,r].join('/')
  let geo=forms[k]??=new RoundedBoxGeometry(w,h,d,1,r)
  let o=mesh(p,geo,metalFinish(c),x,y,z,1,1,1);o.castShadow=true;return o}
-function optic(p){
+function optic(p,holo=false){
  const a=group(p,0,.116,-.072)
  // One swept bevel around an open window, nested gasket and tinted lens.
  function frame(w,h,round,shape){
@@ -32,9 +32,9 @@ function optic(p){
  vertexShader:'varying vec3 v; void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:`varying vec3 v;void main(){float edge=smoothstep(.019,.042,length(v.xy));
  float shine=exp(-140.*abs(v.x-v.y*.37+.024));
- gl_FragColor=vec4(mix(vec3(.17,.025,.018),vec3(.64,.13,.018),edge)+shine*.29,.17+edge*.37+shine*.12);}`})))
- glow(a,0,0,.012,0xff1900,.019,.6)
- oval(a,lit(0xff3515),0,0,.011,.0026,.0026,.0026)
+ gl_FragColor=vec4(mix(vec3(.028,.095,.11),vec3(.11,.35,.39),edge)+shine*.29,.17+edge*.37+shine*.12);}`})))
+
+ if(holo)a.scale.set(1.12,1.06,1.15)
  chamfer(p,0x24282a,0,.078,-.068,.102,.028,.109)
  chamfer(p,0x16191d,0,.089,-.046,.075,.016,.071)
  for(let j of [-1,1]){

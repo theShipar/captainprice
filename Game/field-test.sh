@@ -5,6 +5,7 @@ node pack.cjs
 node alert-test.cjs
 node wave-test.cjs
 node weapon-test.cjs
+node kit-test.cjs
 node field-regression.cjs
 node yard-test.cjs
 node field-orbit.cjs

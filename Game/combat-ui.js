@@ -77,6 +77,7 @@ function weaponReticle(c,x,y,u,g){
  const scale=Math.max(.76,u)
  c.save();c.translate(x,y);c.scale(scale,scale)
  c.lineCap='round'
+ if(P.ads>.76&&!P.action){sightPicture(c,sightFor(g.i,g.fit));c.restore();return}
  c.beginPath()
  if(P.action?.type==="Reload"){
   // Keep the progress ring clear. Only the center pip remains.
@@ -101,5 +102,42 @@ function weaponReticle(c,x,y,u,g){
  c.moveTo(1.15,0);c.arc(0,0,1.15,0,pi*2)
  c.strokeStyle='#071014ab';c.lineWidth=3.5;c.stroke()
  c.strokeStyle='#fffbee';c.lineWidth=1.65;c.stroke()
+ if(g.fit.includes(LASER)&&!P.action){c.fillStyle='#53ff94';c.beginPath();c.arc(0,0,2,0,pi*2);c.fill()}
  c.restore()
+}
+
+function sightPicture(c,style){
+ const ink={'Red dot':'#ff4835',Holographic:'#60fff2','Ghost ring':'#ffd376',Chevron:'#ffab49',Diamond:'#a3ff70',Brackets:'#ffc986','Iron sights':'#ffdf83',Scout:'#95e9fe','Long Eye':'#ffe5a3','Mil cross':'#faf7df'}[style]
+ const line=(x,y,a,b)=>{c.moveTo(x,y);c.lineTo(a,b)}
+ const ring=r=>{c.moveTo(r,0);c.arc(0,0,r,0,pi*2)}
+ c.beginPath()
+ switch(style){
+ case 'Red dot':ring(1.6);break
+ case 'Holographic':
+  ring(13)
+  for(let k=0;k<4;k++){line(10,0,18,0);c.rotate(pi/2)}
+  break
+ case 'Ghost ring':
+  for(let k=0;k<4;k++){c.moveTo(17*Math.cos(.24),17*Math.sin(.24));c.arc(0,0,17,.24,pi/2-.24);c.rotate(pi/2)}
+  break
+ case 'Chevron':case 'Scout':
+  line(-7,7,0,0);line(0,0,7,7);line(0,10,0,20)
+  if(style==='Scout'){line(-24,0,-10,0);line(10,0,24,0)}
+  break
+ case 'Diamond':
+  for(let k=0;k<4;k++){line(-12,0,0,-12);c.rotate(pi/2)}
+  break
+ case 'Brackets':
+  for(const d of [-1,1]){line(d*9,-9,d*16,-9);line(d*16,-9,d*16,9);line(d*16,9,d*9,9)}
+  break
+ case 'Iron sights':line(-9,3,-4,3);line(4,3,9,3);break
+ default:{
+  const len=style==='Long Eye'?48:28
+  for(let k=0;k<4;k++){line(3,0,len,0);for(let j=9;j<len;j+=8)line(j,-2,j,2);c.rotate(pi/2)}
+  break
+ }}
+ c.strokeStyle='#071012d9';c.lineWidth=3;c.stroke()
+ c.strokeStyle=ink;c.lineWidth=style==='Mil cross'||style==='Long Eye'?1:1.6;c.stroke()
+ c.beginPath();ring(style==='Red dot'?2.2:1.25)
+ c.fillStyle=ink;c.shadowBlur=5;c.shadowColor=ink;c.fill()
 }

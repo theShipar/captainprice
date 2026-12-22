@@ -8,6 +8,7 @@ function message(s,d=1.7){notice=s;until=time+d}
 function clearInput(){window.resetTouch?.();held={};fire=aim=false;qtime=null;wheel=-1;wx=wy=0;drag=false;remap=null}
 function lock(){if(touchPlay||document.pointerLockElement===world)return;try{world.requestPointerLock()?.catch(()=>{})}catch{}}
 function state(m){
+ if(m!=='shop'&&P)P.frozenSupply=false
  mode=m;clearInput();roomLevel()
  if(live())lock();else if(m!=='shop'&&document.pointerLockElement)document.exitPointerLock()
  shopPointer(m==='shop'&&document.pointerLockElement===world)
@@ -30,7 +31,7 @@ function clean(){
 function lobby(){reviewPrice=false;clean();orbit=-.47;tilt=0;selected=0;state('lobby')}
 function deploy(){
  unlock();clean()
- P={flex:V(),flexV:V(),lastVelocity:V(),stance:0,pos:V(0,0,21),vel:V(),yaw:0,pitch:-.04,hp:100,cash:0,kills:0,stam:100,maxStam:100,income:0,eyeY:0,rest:0,last:-9,w:0,inv:stock(),slot:0,prev:5,frags:2,kits:1,kick:0,ads:0,spin:0,barrelAngle:0,walk:0,impulse:0,recoil:0,twist:0,recentShot:-1,hit:0,red:0,next:0,dy:0,ground:0,crouch:0,view:+third,arm:1,buffer:-1,skip:0}
+ P={flex:V(),flexV:V(),lastVelocity:V(),stance:0,pos:V(0,0,21),vel:V(),yaw:0,pitch:-.04,hp:100,cash:0,kills:0,stam:100,maxStam:100,income:0,eyeY:0,rest:0,last:-9,w:0,inv:configuredStock(),slot:0,prev:5,frags:2,kits:1,kick:0,ads:0,spin:0,barrelAngle:0,walk:0,impulse:0,recoil:0,twist:0,recentShot:-1,hit:0,red:0,next:0,dy:0,ground:0,crouch:0,view:+third,arm:1,buffer:-1,skip:0}
  begin();state('combat')}
 function begin(){P.income=0;P.w++;P.queue=count(P.w,opt.diff);P.spawn=time+.35;P.sent=0;P.end=0;P.skip=0;mode='combat';message('Wave '+P.w+'   /   '+P.queue+' infected');playLayer('drone',.45,.97);playLayer('clack',.28,.68,.076)}
 function finish(){
@@ -241,14 +242,14 @@ function shoot(g,s){
  P.recentShot=time;P.impulse+=[8,5,18,9,3,10,15,12][i]*s.kick
  P.twist+=.028*(rand()-.35)*s.kick
  g.mag--;P.kick=Math.min(1.4,P.kick+[.48,.36,1,.63,.27,.65,.86,.78][i]*s.kick)
- muzzleSound(i)
+ muzzleSound(i,g.fit.includes(SUPPRESSOR))
  let dir=cam.getWorldDirection(V()),eye=cam.position.clone(),start=up(P.pos,P.crouch?1.01:1.42).addScaledVector(right(),.16),tip=gun?gun.tip.getWorldPosition(V()):start
  if(tip.distanceTo(start)>1.5)tip=start
  if(gun){
   casing(i)
   if(tip.distanceTo(start)<1.45){
    puff(tip,dir.clone().multiplyScalar(1.65).setY(.56),.134,.47,0,.26)
-   if(opt.flash)for(let k=0;k<4;k++)gritParticle(tip,dir.clone().multiplyScalar(4+rand()*8).add(V(rand()-.5,rand()-.5,rand()-.5)),.07,true)
+   if(opt.flash&&!g.fit.includes(SUPPRESSOR))for(let k=0;k<4;k++)gritParticle(tip,dir.clone().multiplyScalar(4+rand()*8).add(V(rand()-.5,rand()-.5,rand()-.5)),.07,true)
   }
  }
  let totals=new Map()
@@ -262,7 +263,7 @@ function shoot(g,s){
  if(q>=0&&t>0&&t-Math.sqrt(q)<d){d=Math.max(0,t-Math.sqrt(q));target=e;region=mult}}}
  return {point:a.clone().addScaledVector(unit,d),target,region}}
  for(let j=0;j<n;j++){
- let spread=(n>1?.065:i==1?.015:.007)*s.spread*(P.ads?.31:1)*(1+P.vel.length()*.13)
+ let spread=(n>1?.065:i==1?.015:.007)*s.spread*(P.ads?.31:g.fit.includes(LASER)?.7:1)*(1+P.vel.length()*.13)
  let v=dir.clone().add(V(rand()-.5,rand()-.5,rand()-.5).multiplyScalar(spread*2))
  let first=hit(eye,eye.clone().addScaledVector(v,98)),end=first.point.clone().addScaledVector(v,.028)
  let h=hit(start,end)
@@ -277,11 +278,12 @@ function shoot(g,s){
  }}
  for(let [e,d] of totals){playLayer('hit',.45,1.2,0,e.pos);e.hp-=d;e.flinch=.13;P.hit=.14;P.reward=0;if(e.hp<=0)kill(e);P.damage=Math.round(d)}}
 function step(dt){
+ if(mode==='shop'&&P.frozenSupply)return
  // Ease down into the last impact, then bring simulation back to normal.
  if(P.outro!=null)dt*=1-.64*smooth01(P.outro/.09)*(1-smooth01((P.outro-.36)/.52))
  time+=dt
  if(P.end)countdown()
- if(mode=='shop'){if(time>=P.end){begin();state('combat')}return}
+ if(mode=='shop'){if(P.action)actions(dt);if(time>=P.end){begin();state('combat')}return}
  movement(dt);followMotion(dt);shellStep(dt);simulateDebris(dt);stains(dt);spawn();actions(dt);projectiles(dt)
  for(let e of foes)ai(e,dt)
  foes=foes.filter(e=>!e.dead)
@@ -309,16 +311,22 @@ function pose(){
  for(let e of foes)e.r.p.visible=e.r.shadow.visible=!inspect
  cam.rotation.order='YXZ';cam.fov=39
  if(inspect){
- inspection=gunMesh(selected,mode=='shop'?(preview<0?P.inv[selected].fit:change(P.inv[selected],preview)?.fit||P.inv[selected].fit):[],'display')
- scene.add(inspection);inspection.visible=true;inspection.position.set(0,1.38,3);inspection.rotation.set(tilt+.09+.018*Math.sin(clock*.9),pi/2+orbit-.46+.067*Math.sin(clock*.6),-.045);// Pivot the long props around their visual centre, not the trigger.
- const rotary=selected===4,marksman=selected===6
- if(rotary||marksman){
-  const span=rotary?.94:1.23
-  const scale=Math.min(1,Math.max(.82,.505*cam.aspect)/span)
+ inspection=gunMesh(selected,benchFit(),'display')
+ scene.add(inspection);inspection.visible=true;inspection.scale.setScalar(1);inspection.position.set(0,1.38,3);inspection.rotation.set(tilt+.09+.018*Math.sin(clock*.9),pi/2+orbit-.46+.067*Math.sin(clock*.6),-.045);// Pivot the long props around their visual centre, not the trigger.
+ const rotary=selected===4,marksman=selected===6,extension=inspection.extension||0
+ if(rotary||marksman||extension||selected===5){
+  const span=(rotary?.94:marksman?1.23:[.99,.70,1.13,1.09,0,.27,0,1.03][selected])+extension
+  const scale=Math.min(selected===5?1.85:1,Math.max(.82,.505*cam.aspect)/span)
   inspection.scale.setScalar(scale)
   inspection.position.set(.008,rotary?1.40:1.35,3)
-  inspection.translateZ((rotary?.348:.272)*scale)
+  inspection.translateZ(([.155,.08,.224,.20,.348,.067,.272,.17][selected]+extension/2)*scale)
  }else inspection.translateZ([.155,.08,.24,.21,0,.082,0,.16][selected])
+ if(mode==='shop'){
+  const compact=touchPlay&&overlay.height<440
+  const factor=compact?(selected===5?.78:.9):1
+  inspection.scale.multiplyScalar(factor)
+  inspection.position.sub(V(0,1.35,3)).multiplyScalar(factor).add(V(0,compact?1.465:1.406,3))
+ }
  cam.position.set(0,1.49,5.12);cam.lookAt(0,1.235,3);cam.fov=Math.max(34,65/cam.aspect)
  }else{
  let g=home?{i:0,fit:[]}:P.inv[P.slot]
@@ -357,7 +365,7 @@ function pose(){
  const resting=Math.sin(clock*1.68)*.0027*(1-.68*ads)
  poseGloves(gun,g.i,extract,kickBack,load?ramp(0,.17)-ramp(.78,.99):0)
  hands.position.set((.218+walk*.014*stats(g).sway)*hip-(pistol?.125:.076)*inspectGun,
-  -.168+.052*ads+(heavy?.096:.082)*inspectGun+.012*seat-.22*lower+resting+.013*Math.cos(P.walk*2)*run-.012*rack,
+  -.168+(pistol&&sightFor(g.i,g.fit)==='Iron sights'?.097:.052)*ads+(heavy?.096:.082)*inspectGun+.012*seat-.22*lower+resting+.013*Math.cos(P.walk*2)*run-.012*rack,
   -.35+kickBack*.156-(pistol?.071:.143)*inspectGun-.077*lower+.018*rack)
  hands.rotation.set(.035*hip+kickBack*.24+(pistol?.19:.083)*inspectGun-.045*seat-.44*lower-.11*run,
   .15*hip+(pistol?.21:heavy?.32:.45)*inspectGun+P.twist+.044*walk*run,
@@ -379,7 +387,7 @@ function pose(){
  if(gun.scope)gun.scope.traverse(o=>{if(o.material?.transparent)o.material.opacity=hands.visible?.48-.37*P.ads:.55})
  if(opt.shake&&P.shock>.01){cam.rotation.x+=P.shock*.052*Math.sin(time*66);cam.rotation.z+=P.shock*.037*Math.sin(time*49)}
  cam.fov=opt.fov/(1+P.ads*(stats(g).zoom-1))
- if(opt.flash&&time-P.recentShot<.054){flash.position.copy(gun.tip.getWorldPosition(V()));flash.intensity=P.kick*2;flare.visible=true;flare.position.copy(flash.position)}
+ if(opt.flash&&!g.fit.includes(SUPPRESSOR)&&time-P.recentShot<.054){flash.position.copy(gun.tip.getWorldPosition(V()));flash.intensity=P.kick*2;flare.visible=true;flare.position.copy(flash.position)}
  }}
  cam.updateProjectionMatrix()
  trackYard();studio(home,inspect)
@@ -387,5 +395,5 @@ function pose(){
   cam.projectionMatrix.elements[8]=reviewPrice?-.35:-.23
   cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
  }
- cam.updateMatrixWorld();showRemains(!home&&!inspect);sky.position.copy(cam.position);renderDebris()
+ cam.updateMatrixWorld();updateLaser();showRemains(!home&&!inspect);sky.position.copy(cam.position);renderDebris()
 }

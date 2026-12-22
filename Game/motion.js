@@ -5,18 +5,12 @@ function propWeapon(i,fit){
  root.bolt=root.getObjectByName(name+'Slide');root.mag=root.getObjectByName(name+'Feed')
  root.propIndex=i
  root.barrel=root.getObjectByName('ReactorRotor')
- root.tip=group(root,0,.02,-[.645,.425,.787,.746,.813,.195,.885,.684][i])
+ root.tip=group(root,0,i===5?.032:.02,-[.645,.425,.787,.746,.813,.195,.885,.684][i])
  root.support=group(root,-.063,-.08,i==5?-.075:i==1?-.225:i==4?-.418:-.32)
- if(i===6&&!fit.includes(0))root.scope=precisionSight(root,fit.includes(2))
- else if(fit.some(k=>k==1||k==2)){
-  const size=fit.includes(2)?.34:.237
-  for(let j=0;j<32;j++){
-   let a=j*pi/16;chamfer(root,0x26292b,.05*Math.cos(a),.116+.05*Math.sin(a),-.095,.013,.012,size).rotation.z=a}
-  for(let z of [-.165,-.025])chamfer(root,graphiteColor,0,.071,z,.068,.032,.036)
-  for(let z of [-.095-size/2,-.095+size/2])add(root,new T.Mesh(new T.TorusGeometry(.055,.009,8,36),metalFinish(steel)),0,.116,z)
- }else if(fit.includes(0)||[1,3,7].includes(i))optic(root)
- if(fit.includes(3)||fit.includes(4))chamfer(root,dark,0,-.078,i==5?-.122:-.245,.053,.116,.074)
- if(fit.some(k=>k>=7))chamfer(root,0x524f42,0,-.056,-.221,.114,.087,.113)
+ if(i===5&&fit.includes(4)){
+  for(const side of [-1,1])chamfer(root,dark,side*.027,-.099,.012,.006,.089,.036).rotation.x=-.32
+ }else if(fit.includes(3)||fit.includes(4))chamfer(root,dark,0,-.078,-.245,.053,.116,.074)
+ if(fit.some(k=>k===7||k===8))chamfer(root,0x524f42,0,-.056,-.221,.114,.087,.113)
  root.mag.scale.y=fit.includes(5)?1.19:fit.includes(6)?.91:1
  return root
 }
@@ -211,8 +205,13 @@ function etch(preview,hot){
  }
  return pair[index]
 }
+function wheelChoice(dx,dy,deadZone){
+ if(Math.hypot(dx,dy)<deadZone)return -1
+ const slot=(Math.round(Math.atan2(dx,-dy)*4/pi)+8)%8
+ return P.inv[slot]?.own?slot:-1
+}
 function drawWheel(C,x,y,w,h){
- const i=wheel<0?P.slot:wheel,inv=P.inv[i],a=guns[i],zoom=Math.min(h/930,w/1060)
+ const i=P.inv[wheel]?.own?wheel:P.slot,inv=P.inv[i],a=guns[i],zoom=Math.min(h/930,w/1060)
  const accent='#ff601f',ivory='#fff5df'
  C.save()
  C.fillStyle='#04101555';C.fillRect(0,0,w,h)
@@ -226,7 +225,7 @@ function drawWheel(C,x,y,w,h){
  }
  const tilt=-pi/2
  for(let j=0;j<8;j++){
-  const angle=j*pi/4+tilt,inventory=P.inv[j],g=guns[j],hot=wheel===j
+  const angle=j*pi/4+tilt,inventory=P.inv[j],g=guns[j],hot=inventory.own&&wheel===j
   const cx=Math.cos(angle)*261,cy=Math.sin(angle)*261
   C.save()
   C.beginPath();C.arc(0,0,357,angle-.389,angle+.389);C.arc(0,0,148,angle+.386,angle-.386,true);C.closePath()
@@ -236,10 +235,10 @@ function drawWheel(C,x,y,w,h){
   C.fillStyle=fill;C.fill();C.strokeStyle=hot?'#ffba68':'#bacbc95c';C.lineWidth=hot?2:1;C.stroke()
   if(hot||j===P.slot){C.shadowColor=hot?accent:ivory;C.shadowBlur=hot?16:0;arc(358,angle-.386,angle+.386,hot?'#ffad50':ivory,4)}
   C.restore()
-  C.save();C.globalAlpha=hot||inventory.own?1:.69
+  C.save();C.globalAlpha=inventory.own?1:.22
   C.drawImage(etch(previewGun(j,inventory.fit),hot),cx-83,cy-44,166,69)
   C.restore()
-  print(inventory.own?inventory.mag+'  /  '+inventory.res:'W'+g[1]+'  ·  $'+g[2],cx,cy+42,18,hot?'#180e08':inventory.own?ivory:'#afbec3')
+  print(inventory.own?inventory.mag+'  /  '+inventory.res:'W'+g[1]+'  ·  $'+g[2],cx,cy+42,18,hot?'#180e08':inventory.own?ivory:'#afbec38c')
   print(j+1,Math.cos(angle)*333,Math.sin(angle)*333+6,15,hot?'#150c06':'#ced7d796')
  }
  C.beginPath();C.arc(0,0,144,0,pi*2);C.fillStyle='#05090bea';C.fill()
@@ -258,8 +257,8 @@ function drawWheel(C,x,y,w,h){
  if(wheel>=0){
   C.save();C.rotate(Math.atan2(wy,wx));C.beginPath();C.moveTo(128,-7);C.lineTo(141,0);C.lineTo(128,7);C.fillStyle=accent;C.fill();C.restore()
  }
- print('[ '+nameKey('wheel')+' ]',-108,432,24,accent)
- print(wheel<0?'Move to select':inv.own?'Release to equip':'Unlock at supply',31,432,24)
+ print(touchPlay?'':('[ '+nameKey('wheel')+' ]'),-108,432,24,accent)
+ print(wheel<0?'Move to select':inv.own?'Release to equip':'Unlock at supply',touchPlay?0:31,432,24)
  if(w/zoom>1250){
   let L=-x/zoom+58,R=x/zoom-60
   for(const [k,[label,v]] of ratings(i,inv.fit).entries()){
@@ -331,4 +330,66 @@ function precisionSight(root,long){
   add(optic,new T.Mesh(new T.CircleGeometry(r,48),glass),0,0,z)
  }
  return optic
+}
+
+// One accessory assembly for the workbench, weapon wheel and both cameras.
+function fitAccessories(root,i,fit){
+ const style=sightFor(i,fit)
+ root.sight=style
+ if(['Scout','Long Eye','Mil cross'].includes(style)){
+  root.scope=precisionSight(root,style==='Long Eye')
+ }else if(style==='Holographic')optic(root,true)
+ else if(style==='Red dot'||style==='Ghost ring'){
+  const ring=style==='Ghost ring',r=ring?.035:.029
+  const socket=group(root,0,.116,i===5?.016:-.065)
+  for(const z of [-.012,.012])add(socket,new T.Mesh(new T.TorusGeometry(r,.004,8,40),metalFinish(0x292c31)),0,0,z)
+  const hood=add(socket,new T.Mesh(new T.CylinderGeometry(r,r,.024,40,1,true),metalFinish(0x17191d)))
+  hood.rotation.x=pi/2
+  chamfer(socket,0x323537,0,-.041,0,.047,.036,.041)
+  if(!ring){
+   add(socket,new T.Mesh(new T.CircleGeometry(r,40),new T.MeshBasicMaterial({color:0x9f3723,transparent:true,opacity:.19,depthWrite:false,side:T.DoubleSide})))
+   chamfer(socket,dark,r+.004,0,0,.013,.021,.019)
+  }
+ }else if(style==='Diamond'||style==='Chevron'){
+  optic(root)
+ }else if(style==='Brackets'){
+  for(const x of [-.044,.044])chamfer(root,graphiteColor,x,.105,-.12,.013,.046,.019)
+ }
+ if(fit.includes(SUPPRESSOR)||fit.includes(COMP)){
+  const quiet=fit.includes(SUPPRESSOR),len=quiet?(i===5?.125:.166):.068
+  const r=i===5?.019:.029
+  const mount=group(root,0,root.tip.position.y,root.tip.position.z)
+  root.extension=len;root.tip.position.z-=len
+  const collar=(z,d,radius,c)=>{
+   const geo=forms['cap'+d+':'+radius]??=new T.CylinderGeometry(radius,radius,d,36)
+   add(mount,new T.Mesh(geo,metalFinish(c)),0,0,z).rotation.x=pi/2
+  }
+  collar(-len*.5,len,r,quiet?0x232729:0x474849)
+  collar(-.009,.023,r+.003,0x171a1b)
+  collar(-len,.003,r*.55,0x060707)
+  for(let k=0;k<3;k++){
+   if(quiet)collar(-len+.008+k*.008,.003,r+.001,0x434548)
+   else for(const side of [-1,1])chamfer(mount,0x0c0e10,side*r,0,-.028-k*.014,.005,r,.008)
+  }
+ }
+ if(fit.includes(LASER)){
+  const pistol=i===5
+  const mount=group(root,pistol?0:.046,pistol?-.034:.004,pistol?-.144:i===1?-.264:-.364)
+  chamfer(mount,0x21262a,0,0,0,.033,.032,.076)
+  chamfer(mount,0x474a48,0,0,-.03,.035,.034,.01)
+  root.emitter=oval(mount,mint,0,0,-.04,.011,.011,.006)
+ }
+ return root
+}
+const laserSpot=glow(scene,0,0,0,0x41ff98,.085,1)
+function updateLaser(){
+ laserSpot.visible=false
+ if(!live()||!gun?.emitter||P.action||P.vault)return
+ const eye=cam.position,rayEnd=cam.getWorldDirection(V()).multiplyScalar(50).add(eye)
+ const range=trace(eye,rayEnd)
+ if(range>=49.99)return
+ const point=laserSpot.position.copy(rayEnd).sub(eye).normalize().multiplyScalar(range-.04).add(eye)
+ if(clear(gun.emitter.getWorldPosition(V()),point)){
+  laserSpot.scale.setScalar(.025+.006*range);laserSpot.visible=true
+ }
 }

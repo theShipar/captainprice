@@ -14,7 +14,16 @@ The Vektor uses a four-line crosshair, the Mako uses an open-top sight and both 
 
 Fallen infected stay in the yard through the wave. The last takedown briefly slows the action, then the bodies break into ash. The 25-second supply break begins after the ash clears. Listen for five ticks before the next wave, including while shopping.
 
-Watch the ammunition panel. The warning appears at a quarter magazine. Buy supplies during combat with **B** and **N**, then use **G** and **H** when you need them. When the wave clears, follow the supply marker to spend your earnings or hold Enter to start the next wave.
+Watch the ammunition panel. The warning appears at a quarter magazine. Buy supplies during combat with **B** and **N**, then use **G** and **H** when you need them. After the dissolve, open Supply anywhere on the map or hold Enter to start the next wave. Starting in Wave 11, Pause → Supply freezes combat while you shop. Back returns to Pause. Select Resume to continue.
+
+## Weapon presets
+
+Open Loadout and select any weapon to set up to three compatible parts. Tap an active part to remove it. Selecting another item for the same slot replaces the first. Reset to factory clears that weapon's preset. Presets are saved in this browser for new runs and apply when you acquire the weapon. They do not unlock weapons. Mid-run purchases apply to the current run only.
+
+- **Optics** change the sight picture when aiming. Each weapon has a distinct default.
+- **Suppressor** reduces the shot sound and removes muzzle flash. **Compensator** reduces recoil. These share a muzzle slot.
+- **Laser** adds a green indicator and reduces hip-fire spread.
+- The weapon wheel dims unowned gear. Release over a locked slot to keep your current weapon.
 
 | Combat | Loadout |
 | --- | --- |
@@ -38,7 +47,7 @@ Turn the phone sideways. When portrait orientation is locked, the game rotates i
 | Tap weapon / hold and slide | Swap / select from weapon wheel |
 | Tap grenade or kit / hold during a wave | Use item / buy another |
 | Tap radar / eye / pause | Toggle map / camera / pause |
-| Tap Supply near the station / hold Skip | Shop / end the break |
+| Tap Supply between waves / hold Skip | Shop / end the break |
 
 ### Desktop
 
@@ -52,7 +61,7 @@ Turn the phone sideways. When portrait orientation is locked, the game rotates i
 | Hold Q | Point at a weapon and release to equip |
 | G · H | Throw a frag · use a medkit |
 | B · N | Buy a frag ($120) · buy a kit ($150) |
-| E · hold Enter | Open supply nearby · skip the break |
+| E · hold Enter | Open Supply anywhere between waves · skip the break |
 | M · V | Tactical map · change camera |
 | Esc | Pause or return |
 
@@ -98,6 +107,7 @@ node yard-test.cjs
 node alert-test.cjs
 node wave-test.cjs
 node weapon-test.cjs
+node kit-test.cjs
 node field-regression.cjs
 ```
 

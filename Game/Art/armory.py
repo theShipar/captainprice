@@ -1,5 +1,7 @@
+exec(open("kite.py").read())
 # Fictional prop silhouettes. Z runs along the side elevation.
 def prop(i,name,L):
+ if i==5:return kite()
  start(name)
  color=['', '393e40','53483a','495044','363e46','353638','575747','3b4647'][i]
  pistol=i==5;rotary=i==4;long=i==6

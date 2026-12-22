@@ -23,6 +23,7 @@ function moveShop(dx,dy){
 }
 world.addEventListener('click',()=>{if(shopActive)shopTarget()?.closest('button')?.click()})
 const paths={
+ Supply:'M3 7h18v13H3zM8 7V4h8v3M3 12h18M8 10v5m8-5v5',
  Back:'M20 12H4M11 5l-7 7 7 7',Controls:'M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11M8 4v4h4V4zM14 10v4h4v-4zM6 16v4h4v-4z',
  Leave:'M11 3H4v18h7M9 12h12m-5-5 5 5-5 5',Resume:'M6 3v18l14-9Z',
  pause:'M8 5v14M16 5v14',view:'M2 12Q12-3 22 12Q12 27 2 12ZM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
@@ -75,7 +76,7 @@ function touchHUD(){
  pad.hidden=!live()
  if(pad.hidden)return
  pad.classList.toggle('wheelOpen',wheeling())
- buttons.supply.hidden=!P.end||!near()||!!P.action
+ buttons.supply.hidden=!P.end
  buttons.skip.hidden=!P.end
  buttons.aim.classList.toggle('pressed',aim)
  buttons.crouch.classList.toggle('pressed',!!down('crouch'))
@@ -138,7 +139,7 @@ if(touchPlay){
   if(f.name==='stick')steer(f,x,y)
   if(f.name==='wheel'){
    wx=x-f.cx;wy=y-f.cy
-   wheel=Math.hypot(wx,wy)<15?-1:(Math.round(Math.atan2(wx,-wy)*4/pi)+8)%8
+   wheel=wheelChoice(wx,wy,15)
   }
   if(f.name==='look'||f.name==='fire'){
    // Slow fine aiming near a visible target without steering the camera.

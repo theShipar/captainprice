@@ -232,3 +232,13 @@ main.settings{width:100%}
  .touch #pad [data-pad=skip]{left:60%}
  .touch #pad [data-pad=supply]{right:60%}
 }
+.right .factory{width:100%;border-left:2px solid var(--fire);text-align:left;padding:.7em 1em}
+.right .fittings button{justify-content:space-between;min-height:2.9em;padding:.58em .72em}
+.right .fittings small{font-size:.84em;letter-spacing:.035em;color:#b6c5ca;max-width:52%}
+.right .fittings button:is(.on,:hover,.pointed) :is(small,em){color:inherit}
+.right .fittings span{white-space:normal}
+.right .fittings em{margin-left:.18em}
+.detail .caliber{font-size:.9em;letter-spacing:.16em}
+.touch .right .fittings button{min-height:36px;font-size:1.08em}
+.touch .right .factory{min-height:32px}
+.touch main .panel.center.pause button{padding-block:.52em}

@@ -174,12 +174,6 @@ function vektor(fit){
  root.tip=group(root,0,.019,-.645)
  root.support=group(root,-.063,-.081,-.31)
  root.support.name='SupportGrip'
- if(fit.includes(1)){
-  for(let j=0;j<24;j++){
-   let a=j*pi/12
-   chamfer(root,dark,.045*Math.cos(a),.116+.045*Math.sin(a),-.082,.014,.014,.203).rotation.z=a
-  }
- }else optic(root)
  if(fit.includes(3)||fit.includes(4))chamfer(root,0x332e2b,0,-.085,-.326,.048,fit.includes(3)?.128:.066,.067)
  root.mag.scale.y=fit.includes(5)?1.2:fit.includes(6)?.9:1
  return root

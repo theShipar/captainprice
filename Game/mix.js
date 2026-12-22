@@ -136,7 +136,13 @@ function playLayer(type,level=1,pitch=1,delay=0,at,wet=.24){
  out.connect(dry);out.connect(send).connect(room)
  source.start(start);voices.push({source,end:start+source.buffer.duration/source.playbackRate.value})
 }
-function muzzleSound(i){
+function muzzleSound(i,quiet=false){
+ if(quiet){
+  playLayer('snap',.19,1.33,0,null,.04)
+  playLayer('pressure',.22,1.5,.006,null,.07)
+  playLayer('latch',.22,1.15,.035)
+  return
+ }
  const pitch=[1.02,1.29,.72,.84,1.1,1.44,.77,.88][i],power=[.78,.59,1,.86,.42,.58,1,.84][i]
  const heavy=i===2||i===7||i===6,small=i===1||i===5
  playLayer(heavy?'scatter':small?'snap':'report',power,pitch,0,null,heavy?.83:.53)

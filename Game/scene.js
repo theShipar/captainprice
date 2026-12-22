@@ -108,12 +108,22 @@ for(let i=0;i<90;i++)box(hangar,i%3?0x8d5540:0xda7346,-2+rand()*2,.01,-rand()*9,
 batch(hangar)
 const key=add(hangar,new T.PointLight(0xffc390,6.2,7),-1.7,2.35,1.4)
 // Local forward is -Z. Sculpt elliptical cross sections from chin to crown.
-function weapon(i,fit=[]){return propWeapon(i,fit)}
+function weapon(i,fit=[]){return fitAccessories(propWeapon(i,fit),i,fit)}
 const player={p:group(scene)},hands=group(cam),weaponCache=new Map()
 function gunMesh(i,fit=[],view='main'){
  let k=view+i+':'+fit.join('-')
- if(!weaponCache.has(k))weaponCache.set(k,weapon(i,fit))
- return weaponCache.get(k)}
+ let model=weaponCache.get(k)
+ if(model)weaponCache.delete(k)
+ else model=weapon(i,fit)
+ weaponCache.set(k,model)
+ // The bench can preview hundreds of combinations. Drop old scene references.
+ if(weaponCache.size>48){
+  for(const [id,old] of weaponCache){
+   if(old===gun||old===inspection)continue
+   old.removeFromParent();weaponCache.delete(id);break
+  }
+ }
+ return model}
 function shadow(){return new T.Group()}
 player.shadow=shadow()
 // Dusk haze, painted clouds and layered port skyline.
