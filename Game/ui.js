@@ -252,4 +252,4 @@ function frame(now){
  pose();renderer.render(scene,cam)
  
  hud();requestAnimationFrame(frame)}
-loadModels().then(()=>{drawUI();requestAnimationFrame(frame)}).catch(err=>{console.error(err);ui.textContent="Load failed — "+err.message})
+loadModels().then(()=>{drawUI();requestAnimationFrame(now=>{frame(now);window.briefing.finish()})}).catch(err=>{console.error(err);window.briefing.fail()})

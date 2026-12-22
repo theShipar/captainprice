@@ -108,8 +108,7 @@ function joints(root){
 async function loadModels(){
  const loader=new AssetLoader()
  let done=0
- const gauge=document.querySelector('#assembly')
- if(gauge)gauge.max=Object.keys(models).length
+ const total=Object.keys(models).length
  await Promise.all(Object.entries(models).map(async ([name,encoded])=>{
   // Keep the offline file small and avoid expanding every byte to a JS number.
   let bytes
@@ -122,7 +121,7 @@ async function loadModels(){
   if(gz&&!window.DecompressionStream)throw Error('Please use a current desktop browser with gzip support.')
   const buffer=gz?await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():bytes.buffer
   const {scene:root}=await loader.parseAsync(buffer,'')
-  if(gauge)gauge.value=++done
+  window.briefing.update(84+15*(++done/total),"Preparing characters and weapons  /  "+done+" of "+total)
   const bones=joints(root)
   if(name.startsWith('Drifter')&&(!bones.Head||!bones.KneeL||!bones.DigitR4))throw Error(name+' skeleton incomplete')
   if(name=='Gloves'&&(!bones.PalmL||!bones.ThumbR))throw Error('Required wrist skin missing')

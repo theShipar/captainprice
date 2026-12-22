@@ -2,13 +2,13 @@
 
 [Play in your browser](https://captainprice.vercel.app) · [Controls](#controls) · [Build locally](#build-locally) · [Character pipeline](Game/Art/MANIFEST.md)
 
-![Breakwater 09 lobby](docs/lobby.jpg)
+![Captain Price opening tribute](docs/briefing.jpg)
 
 Survive the night shift at **Breakwater 09**. Fight through the cargo lanes, take the high ground at Customs and spend your earnings between waves. Eight weapons, two camera modes and a growing mix of infected share one desktop browser build.
 
 ## First deployment
 
-Use a desktop browser with WebGL, gzip decompression support, a mouse and a keyboard. Allow time for the first download (about 45 MiB before HTTP compression). Select **Deploy** and click the game to capture your mouse. Progress records and preferences stay in the current browser profile.
+Use a desktop browser with WebGL, gzip decompression support, a mouse and a keyboard. The opening tribute appears before the main download (about 45 MiB before HTTP compression). Five field tips rotate while the game loads. Progress tracks downloaded bytes, then model preparation. A fast connection can skip later tips. Select **Deploy** and click the game to capture your mouse. Progress records and preferences stay in the current browser profile.
 
 Watch the ammunition panel. The warning appears at a quarter magazine. Buy supplies during combat with **B** and **N**, then use **G** and **H** when you need them. When the wave clears, follow the supply marker to spend your earnings or hold Enter to start the next wave.
 
@@ -44,7 +44,7 @@ sh build.sh
 
 Open **Captain Price VS Zombies.html** directly for offline play. To test the hosted layout, run `python3 -m http.server 8080 --directory dist` and open [localhost](http://localhost:8080).
 
-The build uses Node's built-in modules. It regenerates the model and texture bundles and embeds them with the code, fonts and license notices in a single HTML file. Edit the source files in **Game** and rebuild to apply changes.
+The build uses Node's built-in modules. It regenerates the model and texture bundles and embeds them with the code, fonts and license notices in a single offline HTML file. For web hosting, publish the entire dist directory. Its index loads versioned scripts in parallel. Edit the source files in **Game** and rebuild to apply changes.
 
 ## Project map
 
@@ -65,6 +65,7 @@ Install desktop Chrome and Playwright for the browser checks. Run these from the
 npm install --no-save --package-lock=false playwright
 cd Game
 mkdir -p Evidence/Field
+node briefing-test.cjs
 node routes.cjs
 node yard-test.cjs
 node alert-test.cjs
