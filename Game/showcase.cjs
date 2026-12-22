@@ -1,0 +1,23 @@
+const {chromium}=require('playwright'),dir='Evidence/SecondPass/'
+;(async()=>{
+let b=await chromium.launch({channel:'chrome'}),p=await b.newPage({viewport:{width:1440,height:900}})
+p.on('pageerror',e=>console.log(e.message));p.on('console',m=>{if(m.type()=='error')console.log(m.text().slice(0,400))})
+await p.goto(require('url').pathToFileURL(process.cwd()+'/../Captain Price VS Zombies.html').href)
+await p.waitForFunction(()=>window.modelsReady,null,{timeout:10000})
+let snap=async name=>{await p.waitForTimeout(350);await p.screenshot({path:dir+name+'.jpg',quality:93})}
+await snap('lobby')
+await p.getByRole('button',{name:'Operator'}).click()
+await snap('operator')
+await p.getByRole('button',{name:'Face'}).click()
+await snap('portrait')
+await p.keyboard.press('Escape')
+await p.evaluate(()=>{deploy();for(let i=0;i<415;i++)step(.01)})
+await snap('lane')
+await p.keyboard.down('q');await p.waitForTimeout(240);await p.mouse.move(720,150);await snap('wheel')
+await p.keyboard.up('q')
+await p.evaluate(()=>{third=true;P.view=1})
+await snap('third')
+await p.evaluate(()=>{lobby();state('loadout');inspect(6)})
+await snap('bench')
+await b.close()
+})().catch(e=>{console.error(e);process.exit(1)})

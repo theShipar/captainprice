@@ -1,0 +1,16 @@
+.DS_Store
+.env*
+.vercel/
+node_modules/
+__pycache__/
+dist/
+*.blend1
+/*.html
+/*.pdf
+/References/
+/*.md
+!/README.md
+/Game/models.js
+/Game/maps.js
+/Game/Evidence/
+/Game/PROGRESS.md

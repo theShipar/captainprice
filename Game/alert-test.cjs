@@ -1,0 +1,25 @@
+const {chromium}=require('playwright')
+;(async()=>{
+ const browser=await chromium.launch({channel:'chrome'}),p=await browser.newPage({viewport:{width:1440,height:860}})
+ p.on('pageerror',e=>{console.log(e.message);process.exitCode=1})
+ await p.goto(require('url').pathToFileURL(process.cwd()+'/../Captain Price VS Zombies.html').href)
+ await p.waitForFunction(()=>window.modelsReady&&portraitArt.naturalWidth>0)
+ const snap=async name=>{await p.waitForTimeout(320);await p.screenshot({path:'Evidence/Field/'+name+'.jpg',quality:96})}
+ await p.getByRole('button',{name:'Deploy'}).click()
+ await p.evaluate(async()=>{
+ frame=()=>{};await new Promise(requestAnimationFrame);deploy()
+ for(let i=0;i<400;i++)step(.01)
+ window.show=()=>{pose();renderer.render(scene,cam);hud()}
+ kill(foes[0]);for(let i=0;i<12;i++)step(.01)
+ P.inv[0].mag=5;P.hp=27;show()
+ })
+ await snap('warning')
+ await p.evaluate(()=>{reload();for(let i=0;i<77;i++)step(.01);show()})
+ await snap('loading')
+ await p.evaluate(()=>{while(P.queue){P.spawn=0;spawn()}foes.forEach(kill);step(.01);if(fx.some(f=>f.r)||P.kills!==5||!P.end)throw Error('wave cleanup');state('pause');show()})
+ await snap('paused')
+ await p.getByRole('button',{name:'Controls'}).click()
+ await snap('controls')
+ console.log(await p.evaluate(()=>[P.kills,fx.length,portraitArt.naturalWidth,getComputedStyle(document.querySelector('button')).cursor.slice(0,30)]))
+ await browser.close()
+})().catch(e=>{console.error(e);process.exit(1)})
