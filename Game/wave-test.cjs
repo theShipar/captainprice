@@ -4,7 +4,7 @@ const {chromium}=require('playwright')
  try{
  const p=await browser.newPage({viewport:{width:1280,height:720}})
  p.on('pageerror',e=>{console.error(e);process.exitCode=1})
- p.on('console',m=>{if(m.type()==='error'){console.log(m.text().slice(0,500));process.exitCode=1}})
+ p.on('console',m=>{if(m.type()==='error'){console.log(m.location().url.slice(0,120),m.text().slice(0,500));process.exitCode=1}})
  await p.goto(process.argv[2]||require('url').pathToFileURL(process.cwd()+'/../Captain Price VS Zombies.html').href,{timeout:90000})
  await p.waitForFunction(()=>window.modelsReady,null,{timeout:100000})
  await p.getByRole('button',{name:'Deploy',exact:true}).click()
