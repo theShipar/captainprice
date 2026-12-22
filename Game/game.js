@@ -217,7 +217,11 @@ function actions(dt){
  P.ads=clamp(P.ads+(aim&&!a?1:-1)*dt*1000/s.aim,0,1)
  P.impulse+=(-470*P.recoil-33*P.impulse)*dt
  P.recoil+=P.impulse*dt;P.twist*=Math.exp(-dt*13)
- P.barrelAngle=(P.barrelAngle+P.spin*32*dt)%(2*pi)
+ // Only the rotary weapon stores angular momentum. Coast during reload.
+ const powered=g.i===4&&fire&&g.mag>0&&!a&&!P.vault&&qtime==null
+ const previous=P.spin
+ P.spin=g.i===4?clamp(previous+(powered?dt/s.spin:-dt/.56),0,1):0
+ P.barrelAngle=(P.barrelAngle+(previous+P.spin)*.5*dt*15)%(2*pi)
  P.kick*=Math.exp(-dt*16);P.hit-=dt;P.red=Math.max(0,P.red-dt*2)
  if(a){
  if(a.type==='Reload'&&!a.released&&time>=a.end-.69*a.duration){a.released=true;playLayer('clack',.32,1.22)}
@@ -228,8 +232,7 @@ function actions(dt){
  P.action=null}
  return}
  if(P.vault||qtime!=null)return
- P.spin=clamp(P.spin+(fire?dt:-dt),0,s.spin)
- if(fire&&P.slot==4&&P.spin<s.spin)return
+ if(powered&&P.spin<1)return
  if(fire&&time>=P.next){
  if(g.mag){shoot(g,s);P.next=Math.max(time-dt,P.next)+guns[g.i][6]/1000;if([5,6].includes(g.i))fire=false}
  else{playLayer('latch',.23,1.41);fire=false;reload()}}}
@@ -307,7 +310,15 @@ function pose(){
  cam.rotation.order='YXZ';cam.fov=39
  if(inspect){
  inspection=gunMesh(selected,mode=='shop'?(preview<0?P.inv[selected].fit:change(P.inv[selected],preview)?.fit||P.inv[selected].fit):[],'display')
- scene.add(inspection);inspection.visible=true;inspection.position.set(0,1.38,3);inspection.rotation.set(tilt+.09+.018*Math.sin(clock*.9),pi/2+orbit-.46+.067*Math.sin(clock*.6),-.045);inspection.translateZ(selected==5?.082:[.155,.08,.24,.21,.25,0,.29,.16][selected])
+ scene.add(inspection);inspection.visible=true;inspection.position.set(0,1.38,3);inspection.rotation.set(tilt+.09+.018*Math.sin(clock*.9),pi/2+orbit-.46+.067*Math.sin(clock*.6),-.045);// Pivot the long props around their visual centre, not the trigger.
+ const rotary=selected===4,marksman=selected===6
+ if(rotary||marksman){
+  const span=rotary?.94:1.23
+  const scale=Math.min(1,Math.max(.82,.505*cam.aspect)/span)
+  inspection.scale.setScalar(scale)
+  inspection.position.set(.008,rotary?1.40:1.35,3)
+  inspection.translateZ((rotary?.348:.272)*scale)
+ }else inspection.translateZ([.155,.08,.24,.21,0,.082,0,.16][selected])
  cam.position.set(0,1.49,5.12);cam.lookAt(0,1.235,3);cam.fov=Math.max(34,65/cam.aspect)
  }else{
  let g=home?{i:0,fit:[]}:P.inv[P.slot]
@@ -358,10 +369,14 @@ function pose(){
  if(gun.bolt){
   const cycle=clamp((time-P.recentShot)/(pistol?.093:.079),0,1)
   const bolt=cycle<.32?ease(cycle/.32):1-ease((cycle-.32)/.68)
-  gun.bolt.position.z=(pistol?.037:.045)*bolt+.053*rack
+  gun.bolt.position.z=g.i===4||g.i===6?0:(pistol?.037:.045)*bolt+.053*rack
  }
  }
- if(g.i==4&&gun.barrel)gun.barrel.rotation.z=P.barrelAngle
+ if(gun.barrel){
+  gun.barrel.rotation.z=P.barrelAngle
+  gun.tip.position.set(-.061*Math.sin(P.barrelAngle),.061*Math.cos(P.barrelAngle),-.813)
+ }
+ if(gun.scope)gun.scope.traverse(o=>{if(o.material?.transparent)o.material.opacity=hands.visible?.48-.37*P.ads:.55})
  if(opt.shake&&P.shock>.01){cam.rotation.x+=P.shock*.052*Math.sin(time*66);cam.rotation.z+=P.shock*.037*Math.sin(time*49)}
  cam.fov=opt.fov/(1+P.ads*(stats(g).zoom-1))
  if(opt.flash&&time-P.recentShot<.054){flash.position.copy(gun.tip.getWorldPosition(V()));flash.intensity=P.kick*2;flare.visible=true;flare.position.copy(flash.position)}

@@ -97,6 +97,7 @@ node routes.cjs
 node yard-test.cjs
 node alert-test.cjs
 node wave-test.cjs
+node weapon-test.cjs
 node field-regression.cjs
 ```
 

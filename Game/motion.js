@@ -3,10 +3,12 @@ function propWeapon(i,fit){
  if(!i)return vektor(fit)
  let name=gunAssets[i],root=assets[name].clone()
  root.bolt=root.getObjectByName(name+'Slide');root.mag=root.getObjectByName(name+'Feed')
- root.barrel=root.children.find(o=>o.name.startsWith('Frame'))
+ root.propIndex=i
+ root.barrel=root.getObjectByName('ReactorRotor')
  root.tip=group(root,0,.02,-[.645,.425,.787,.746,.813,.195,.885,.684][i])
- root.support=group(root,-.063,-.08,i==5?-.075:i==1?-.225:-.32)
- if(i==6||fit.some(k=>k==1||k==2)){
+ root.support=group(root,-.063,-.08,i==5?-.075:i==1?-.225:i==4?-.418:-.32)
+ if(i===6&&!fit.includes(0))root.scope=precisionSight(root,fit.includes(2))
+ else if(fit.some(k=>k==1||k==2)){
   const size=fit.includes(2)?.34:.237
   for(let j=0;j<32;j++){
    let a=j*pi/16;chamfer(root,0x26292b,.05*Math.cos(a),.116+.05*Math.sin(a),-.095,.013,.012,size).rotation.z=a}
@@ -114,7 +116,7 @@ function pricePose(home,walk,breath){
  }
  gun.mag.position.set(-offset*.034,-.152*offset,.022*offset)
  gun.mag.rotation.set(-offset*.16,0,-offset*.14)
- gun.bolt.position.z=kick*.045
+ gun.bolt.position.z=gun.barrel||gun.propIndex===6?0:kick*.045
 }
 function setInfectedPose(e){
  let {id,r}=e,b=r.bones
@@ -289,4 +291,44 @@ function clothMotion(shader,kind){
  float wrinkle=sin(position.y*91.+position.z*19.+flexTime*8.);
  transformed+=${weight}*(${kind=='infected'?'vec3(wind*.5,wrinkle*.37,wind*.48)':'flexForce+vec3(.13*wind,.13*wrinkle,.18*wind)'});
  `)
+}
+// Concentric, hollow optic with recessed coated lenses and two rail clamps.
+function precisionSight(root,long){
+ const optic=group(root,0,.116,-.098)
+ optic.name='KestrelOptic'
+ const front=long?-.226:-.174
+ function shell(points,c){
+  const shape=points.map(([z,r])=>new T.Vector2(r,z))
+  const geo=new T.LatheGeometry([...shape,shape[0]],48)
+  const material=metalFinish(c).clone();material.side=T.DoubleSide
+  const m=add(optic,new T.Mesh(geo,material));m.rotation.x=pi/2
+  return m
+ }
+ function band(z,d,r,c){shell([[z,.027],[z,r-.002],[z+.002,r],[z+d-.002,r],[z+d,r-.002],[z+d,.027]],c)}
+ shell([[front,.039],[front,.046],[front+.005,.048],[front+.043,.048],[-.084,.031],[.068,.031],[.089,.039],[.144,.039],[.146,.032],[.092,.032],[.065,.026],[-.085,.026],[front+.038,.039]],0x25292c)
+ band(front+.006,.011,.05,0x121619)
+ band(front+.023,.004,.049,0x937249)
+ band(.084,.029,.042,0x16191b)
+ band(.118,.006,.041,0x555958)
+ band(.131,.019,.043,0x141719)
+ for(const z of [-.064,.046]){
+  band(z-.012,.024,.035,0x111518)
+  chamfer(optic,0x292c30,0,-.038,z,.065,.026,.035)
+  for(const side of [-1,1]){
+   chamfer(optic,0x454a4d,side*.032,-.042,z,.012,.023,.04)
+   add(optic,new T.Mesh(new T.CylinderGeometry(.006,.006,.006,6),metalFinish(0x14171a)),side*.039,-.042,z).rotation.z=pi/2
+  }
+ }
+ for(const side of [0,1]){
+  const dial=group(optic,0,0,-.009)
+  dial.rotation.z=-side*pi/2
+  for(const [y,r,h,c] of [[.033,.019,.02,0x34373a],[.046,.021,.012,0x161819],[.054,.016,.004,0x46484a]])
+   add(dial,new T.Mesh(new T.CylinderGeometry(r,r,h,32),metalFinish(c)),0,y,0)
+  chamfer(dial,0xe2d2ac,0,.056,0,.003,.001,.022)
+ }
+ for(const [z,r] of [[front+.005,.039],[.126,.032]]){
+  const glass=new T.MeshPhysicalMaterial({color:0x245b66,transparent:true,opacity:.48,roughness:.13,metalness:.46,clearcoat:1,side:T.DoubleSide,depthWrite:false})
+  add(optic,new T.Mesh(new T.CircleGeometry(r,48),glass),0,0,z)
+ }
+ return optic
 }

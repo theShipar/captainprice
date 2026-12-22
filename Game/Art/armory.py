@@ -17,7 +17,7 @@ def prop(i,name,L):
  profile(bronze,.012,[(-.064,-.02),(-.052,-.023),(-.055,-.058),(-.074,-.069),(-.062,-.052)])
  panel(-.19 if pistol else -.26,.063,-.002,.036,.069,graphite)
  if not pistol:
-  rail(.048,.229,.016,.023,rubber)
+  if not rotary:rail(.048,.229,.016,.023,rubber)
   if i==1:
    for y in [.015,-.057]:rail(.074,.263,y,.008,metal)
    panel(.251,.272,-.022,.066,.04,rubber)
@@ -28,12 +28,48 @@ def prop(i,name,L):
     panel(.16,.307,.032,.02,.012,graphite,s*.034)
     for k in range(4):pin(rubber,s*.037,.002,.2+k*.027,.008,.009)
   if rotary:
-   rail(-L,-.168,0,.032,graphite)
+   # Keep the motor, guard, handle and ammunition box on the stationary frame.
+   panel(-.256,.035,.005,.069,.145,color,b=.018)
+   rail(.02,.116,.009,.061,graphite)
+   for z in [.038,.058,.078,.098]:rail(z,z+.009,.009,.065,metal)
+   rail(.113,.121,.009,.049,rubber)
+   rail(-.294,-.193,0,.103,graphite)
+   for z in [-.298,-.219]:rail(z,z+.012,0,.107,metal)
+   for side in (-1,1):
+    panel(-.202,.021,.012,.044,.012,metal,side*.076)
+    panel(-.18,-.054,.014,.028,.009,rubber,side*.083)
+    for k in range(8):
+     z=-.17+.014*k
+     panel(z,z+.005,.014,.021,.004,graphite,side*.089,.001)
+    for z in [-.194,-.034,.006]:
+     pin(highlight,side*.085,.035,z,.007,.009)
+     pin(rubber,side*.09,.035,z,.003,.002)
+    for z in [-.276,-.236]:
+     pin(highlight,side*.104,.012,z,.008,.009)
+    profile(graphite,.021,[(-.446,-.077),(-.417,-.113),(-.255,-.113),(-.224,-.051),(-.25,.033),(-.282,.03),(-.311,-.07)],side*.106)
+    panel(-.399,-.296,-.092,.008,.003,'ef6119',side*.117,.003)
+   pin(rubber,0,-.089,-.418,.022,.224)
+   panel(-.166,-.013,.079,.019,.075,graphite)
+   for k in range(7):panel(-.153+k*.019,-.141+k*.019,.099,.005,.072,metal,b=.002)
+   finish('ReactorHousing',.002)
+   # Independent spindle, centred on the local Z axis.
+   rail(-L+.042,-.286,0,.028,rubber)
    for j in range(6):
-    a=j*pi/3;cord(metal,None,[(.064*sin(a),.064*cos(a),-L),(.064*sin(a),.064*cos(a),-.18)],.018,18)
-   for z in [-L+.026,-L+.158,-.367,-.261]:rail(z,z+.048,0,.091,color)
-   for s in [-1,1]:
-    for k in range(5):pin(bronze,s*.09,.019,-.258+k*.026,.007,.014)
+    a=j*pi/3
+    x,y=.061*sin(a),.061*cos(a)
+    def sleeve(z,end,r,c):cord(c,None,[(x,y,z),(x,y,end)],r,28)
+    sleeve(-L,-.287,.017,metal)
+    sleeve(-L,-L+.061,.021,graphite)
+    sleeve(-L-.001,-L+.001,.013,'08090a')
+    for z in [-L+.009,-L+.021,-.393,-.379]:sleeve(z,z+.006,.022,highlight)
+   for z,w in [(-L+.042,.035),(-L+.172,.025),(-.369,.047)]:
+    rail(z,z+w,0,.086,graphite)
+    for edge in [z,z+w-.005]:rail(edge,edge+.005,0,.088,metal)
+    for k in range(12):
+     a=k*pi/6
+     cord(highlight,None,[(r*sin(a),r*cos(a),z+w/2) for r in [.084,.089]],.0045,10)
+   rail(-L+.036,-L+.051,0,.029,metal)
+   finish('ReactorRotor',.001)
   else:
    rail(-L,-.156,.023,.019 if i!=2 else .024,graphite)
    rail(-L,-L+.074,.023,.024 if long else .028,metal)
@@ -51,7 +87,16 @@ def prop(i,name,L):
       panel(z,z+(-.185-end)/8,.022,.014,.006,rubber,s*.037,.005)
    for k in range(int((.033-end)/.016)):
     z=end+.016*k;panel(z,z+.011,.065,.007,.05,graphite,b=.002)
-   panel(end-.012,end+.014,.058,.033,.02,graphite)
+   if long:
+    rail(end-.057,end+.015,.023,.031,graphite)
+    for z in [end-.049,end-.031,end-.013]:rail(z,z+.006,.023,.032,metal)
+    for side in [-1,1]:
+     panel(end,-.245,-.008,.011,.008,graphite,side*.038)
+     for k in range(8):
+      z=end+.012+k*.034
+      panel(z,z+.025,-.008,.005,.004,'111317',side*.042,.003)
+    panel(-.222,-.093,-.037,.019,.072,graphite)
+   else:panel(end-.012,end+.014,.058,.033,.02,graphite)
   if i==3:
    for j in range(11):
     z=-.13;y=-.016-.0018*j*j;x=.055+.013*j
@@ -75,7 +120,24 @@ def prop(i,name,L):
    z=.044-k*.009;profile(graphite,.008,[(z,.018),(z+.003,.018),(z+.011,.049),(z+.008,.049)],s*.038)
  movingLatch(i)
  finish(name+'Slide',.001)
- if i in [3,4]:panel(-.206,-.062,-.135,.109,.162,graphite)
+ if rotary:
+  panel(-.201,-.048,-.154,.098,.162,graphite,b=.018)
+  for y in [-.069,-.234]:panel(-.206,-.042,y,.01,.177,metal,b=.006)
+  for side in [-1,1]:
+   panel(-.182,-.069,-.148,.062,.009,rubber,side*.082)
+   for k in range(4):
+    z=-.17+.027*k
+    panel(z,z+.011,-.148,.053,.01,color,side*.089,.004)
+   panel(-.155,-.096,-.071,.017,.011,'555753',side*.09,.005)
+   pin(bronze,side*.097,-.072,-.125,.005,.004)
+ elif long:
+  profile(graphite,.054,[(-.211,-.024),(-.107,-.024),(-.111,-.153),(-.124,-.166),(-.216,-.162),(-.221,-.14)])
+  panel(-.224,-.106,-.161,.008,.061,rubber,b=.004)
+  for side in [-1,1]:
+   for k in range(3):
+    z=-.199+k*.031
+    profile('161719',.004,[(z,-.062),(z+.016,-.062),(z+.012,-.148),(z-.004,-.148)],side*.027)
+ elif i==3:panel(-.206,-.062,-.135,.109,.162,graphite)
  elif i==7:
   pin(graphite,0,-.147,-.165,.109,.152)
   for s in [-1,1]:
@@ -97,6 +159,6 @@ def prop(i,name,L):
    y=-.044-.024*k;z=-.158-.00073*k*k;d=.033 if i==1 else .049
    profile(graphite,.045,[(z-d,y),(z+d,y),(z+d-.0016*k,y-.027),(z-d-.0016*k,y-.027)])
    panel(z-d-.002,z+d+.002,y,.003,.049,metal,b=.002)
- feedDetail(i)
+ if not (rotary or long):feedDetail(i)
  finish(name+'Feed',.001);export()
 for i,name,L in [(1,'Mako',.425),(2,'Breach',.787),(3,'Goliath',.746),(4,'Reactor',.813),(5,'Kite',.195),(6,'Kestrel',.885),(7,'Tempest',.684)]:prop(i,name,L)
