@@ -118,7 +118,7 @@ function drawUI(){
  <div class="population">5 starting infected <em>◆</em> +${2+d*3} per wave</div>
  ${btn('Deploy <span></span>','deploy()','cta')}</section>
  <aside class="kit"><h4>Loadout</h4>${[0,5].map(i=>btn(armImage(i,planned(i))+'<b>'+guns[i][0]+'</b>',"state('loadout');inspect("+i+")")).join('')}<div>${fragIcon}<b>Frag <em>×2</em></b></div><div>${kitIcon}<b>Medkit <em>×1</em></b></div></aside>
- <footer>Best wave <strong>${opt.best[d]||'—'}</strong> <i></i> Best kills <strong>${opt.kills[d]||'—'}</strong><a class="creator" href="https://shipar.vercel.app/" target="_blank" rel="noopener noreferrer" aria-label="Created by TheShipar (opens in a new tab)">Created by <b>TheShipar</b><svg aria-hidden="true" viewBox="0 0 12 12"><path d="M2 10 10 2M3 2h7v7"/></svg></a><span class="push"><kbd>↔</kbd> Drag to rotate</span></footer>`
+ <footer>Best wave <strong>${opt.best[d]||'—'}</strong> <i></i> Best kills <strong>${opt.kills[d]||'—'}</strong><a class="creator" href="https://shipar.vercel.app/" target="_blank" rel="noopener noreferrer" aria-label="Created by TheShipar (opens in a new tab)"><span>Created by</span> <b>TheShipar</b><svg aria-hidden="true" viewBox="0 0 12 12"><path d="M2 10 10 2M3 2h7v7"/></svg></a></footer>`
  }else if(shop||mode=='loadout'){
  let [name,w,c,mag,res,dmg,ms,reload,ads,n]=guns[selected],g=shop?P.inv[selected]:configuredStock()[selected],s=stats(g)
  html=`<div class="shade"></div><header>${logo}<h3>${shop?'Supply station':'Loadout'}</h3><span class="push mint">${shop?'$'+P.cash+' &nbsp; <b id="timer"></b>':'Auto-saved'}</span>${btn('Esc &nbsp; Back','back()')}</header>

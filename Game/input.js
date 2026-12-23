@@ -54,8 +54,6 @@ function decorateNavigation(){
  const bindings=ui.querySelector('.binds')
  if(bindings)bindings.parentNode.innerHTML='<h4>01 / Touch controls</h4><p>Left stick · Move / push fully to sprint<br>Swipe right side · Look<br>Hold fire and drag · Shoot and track<br>Tap sights · Toggle aim<br>Tap weapon · Swap / hold and drag · Wheel<br>Tap grenade or kit · Use / hold · Buy<br>Tap radar · Map / eye · Camera</p>'
  const foot=ui.querySelector('.operator footer')
- const lobbyHint=ui.querySelector('.lobby footer .push')
- if(lobbyHint)lobbyHint.textContent='Swipe to rotate'
  if(foot)foot.textContent='Swipe to rotate'
  touchHUD()
 }
